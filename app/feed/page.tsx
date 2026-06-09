@@ -1,7 +1,21 @@
+import ListingCard from '@/components/ListingCard'
+import Navbar from '@/components/Navbar'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
-export default async function FeedPage() {
+const TYPE_FILTERS = [
+  { value: '', label: 'Toate' },
+  { value: 'material', label: 'Materiale' },
+  { value: 'tutoring', label: 'Meditații' },
+  { value: 'study_group', label: 'Grupuri' },
+  { value: 'project', label: 'Proiecte' },
+]
+
+export default async function FeedPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>
+}) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -15,12 +29,55 @@ export default async function FeedPage() {
 
   if (!profile?.institution_id) redirect('/onboarding')
 
+  const { type } = await searchParams
+
+  let query = supabase
+    .from('listings')
+    .select(`*, author:profiles(full_name), faculty:faculties(name)`)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+
+  if (type) query = query.eq('type', type)
+
+  const { data: listings } = await query
+
   return (
-    <main className="min-h-screen bg-gray-50">
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">Feed</h1>
-        <p className="text-gray-500 text-sm">Bine ai venit, {profile.full_name}</p>
-      </div>
-    </main>
+    <>
+      <Navbar />
+      <main className="max-w-3xl mx-auto px-4 py-6">
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-xl font-bold text-gray-900">Bine ai venit, {profile.full_name}</h1>
+        </div>
+
+        <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+          {TYPE_FILTERS.map(f => (
+            <a
+              key={f.value}
+              href={f.value ? `/feed?type=${f.value}` : '/feed'}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                (type ?? '') === f.value
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'
+              }`}
+            >
+              {f.label}
+            </a>
+          ))}
+        </div>
+
+        {listings && listings.length > 0 ? (
+          <div className="space-y-3">
+            {listings.map(listing => (
+              <ListingCard key={listing.id} {...listing} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-16 text-gray-400">
+            <p className="text-lg mb-1">Niciun anunț momentan</p>
+            <p className="text-sm">Fii primul care publică!</p>
+          </div>
+        )}
+      </main>
+    </>
   )
 }
