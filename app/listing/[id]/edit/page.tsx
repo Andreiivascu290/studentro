@@ -1,0 +1,52 @@
+import Navbar from '@/components/Navbar'
+import { createClient } from '@/lib/supabase/server'
+import { notFound, redirect } from 'next/navigation'
+import EditListingForm from './EditListingForm'
+
+export default async function EditListingPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) redirect('/auth/login')
+
+  // fetch listing + facultățile targetate curent
+  const { data: listing } = await supabase
+    .from('listings')
+    .select('*, listing_faculties(faculty_id)')
+    .eq('id', id)
+    .eq('is_active', true)
+    .single()
+
+  if (!listing) notFound()
+  if (listing.author_id !== user.id) redirect(`/listing/${id}`)
+
+  // fetch profilul pentru institution_id (ca să filtrăm facultățile)
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('institution_id')
+    .eq('id', user.id)
+    .single()
+
+  const { data: faculties } = await supabase
+    .from('faculties')
+    .select('id, name')
+    .eq('institution_id', profile?.institution_id ?? '')
+    .order('name')
+
+  const currentFacultyIds = (listing.listing_faculties as { faculty_id: string }[]).map(lf => lf.faculty_id)
+
+  return (
+    <>
+      <Navbar />
+      <main className="max-w-xl mx-auto px-4 py-8">
+        <h1 className="text-2xl font-bold text-gray-900 mb-6">Editează anunțul</h1>
+        <EditListingForm
+          listing={listing}
+          faculties={faculties ?? []}
+          currentFacultyIds={currentFacultyIds}
+        />
+      </main>
+    </>
+  )
+}

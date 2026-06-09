@@ -26,3 +26,58 @@ export async function createListing(data: {
 
   redirect(`/listing/${listing.id}`)
 }
+
+export async function updateListing(
+  listingId: string,
+  data: {
+    title: string
+    description: string
+    price: number | null
+    targetAll: boolean
+    facultyIds: string[]
+  }
+) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) redirect('/auth/login')
+
+  const { data: listing } = await supabase
+    .from('listings')
+    .select('author_id')
+    .eq('id', listingId)
+    .single()
+
+  if (listing?.author_id !== user.id) throw new Error('Unauthorized')
+
+  await supabase
+    .from('listings')
+    .update({ title: data.title, description: data.description, price: data.price, updated_at: new Date().toISOString() })
+    .eq('id', listingId)
+
+  // înlocuiește complet targetarea
+  await supabase.from('listing_faculties').delete().eq('listing_id', listingId)
+
+  if (!data.targetAll && data.facultyIds.length > 0) {
+    await supabase.from('listing_faculties').insert(
+      data.facultyIds.map(fid => ({ listing_id: listingId, faculty_id: fid }))
+    )
+  }
+
+  redirect(`/listing/${listingId}`)
+}
+
+export async function deleteListing(listingId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) redirect('/auth/login')
+
+  await supabase
+    .from('listings')
+    .update({ is_active: false })
+    .eq('id', listingId)
+    .eq('author_id', user.id)
+
+  redirect('/profile')
+}
