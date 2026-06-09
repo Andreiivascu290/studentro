@@ -17,6 +17,12 @@ export default async function NewListingPage() {
 
   if (!profile?.institution_id) redirect('/onboarding')
 
+  const { data: faculties } = await supabase
+    .from('faculties')
+    .select('id, name')
+    .eq('institution_id', profile.institution_id)
+    .order('name')
+
   return (
     <>
       <Navbar />
@@ -25,6 +31,7 @@ export default async function NewListingPage() {
         <ListingForm
           facultyId={profile.faculty_id}
           institutionId={profile.institution_id}
+          faculties={faculties ?? []}
         />
       </main>
     </>

@@ -58,7 +58,12 @@ export default function EditListingForm({ listing, faculties, currentFacultyIds 
 
   async function handleDelete() {
     setDeleting(true)
-    await deleteListing(listing.id)
+    const result = await deleteListing(listing.id)
+    if (result?.error) {
+      setError(`Eroare la ștergere: ${result.error}`)
+      setDeleting(false)
+      setConfirmDelete(false)
+    }
   }
 
   const shortName = (name: string) => name.replace('Facultatea de ', '').replace('Facultatea ', '')

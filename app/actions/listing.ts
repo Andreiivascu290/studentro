@@ -10,20 +10,30 @@ export async function createListing(data: {
   price: number | null
   faculty_id: string | null
   institution_id: string | null
+  targetAll: boolean
+  facultyIds: string[]
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
 
+  const { targetAll, facultyIds, ...listingData } = data
+
   const { data: listing, error } = await supabase
     .from('listings')
-    .insert({ ...data, author_id: user.id })
+    .insert({ ...listingData, author_id: user.id })
     .select('id')
     .single()
 
   if (error) throw new Error(error.message)
   if (!listing) throw new Error('Listing created but ID not returned — check RLS policies')
+
+  if (!targetAll && facultyIds.length > 0) {
+    await supabase.from('listing_faculties').insert(
+      facultyIds.map(fid => ({ listing_id: listing.id, faculty_id: fid }))
+    )
+  }
 
   redirect(`/listing/${listing.id}`)
 }
@@ -56,7 +66,6 @@ export async function updateListing(
     .update({ title: data.title, description: data.description, price: data.price, updated_at: new Date().toISOString() })
     .eq('id', listingId)
 
-  // înlocuiește complet targetarea
   await supabase.from('listing_faculties').delete().eq('listing_id', listingId)
 
   if (!data.targetAll && data.facultyIds.length > 0) {
@@ -68,17 +77,19 @@ export async function updateListing(
   redirect(`/listing/${listingId}`)
 }
 
-export async function deleteListing(listingId: string) {
+export async function deleteListing(listingId: string): Promise<{ error?: string }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
 
-  await supabase
+  const { error } = await supabase
     .from('listings')
     .update({ is_active: false })
     .eq('id', listingId)
     .eq('author_id', user.id)
+
+  if (error) return { error: error.message }
 
   redirect('/profile')
 }
