@@ -33,13 +33,14 @@ export default async function FeedPage({
 
   let query = supabase
     .from('listings')
-    .select(`*, author:profiles(full_name), faculty:faculties(name)`)
+    .select(`*, author:profiles!author_id(full_name), faculty:faculties!faculty_id(name)`)
     .eq('is_active', true)
     .order('created_at', { ascending: false })
 
   if (type) query = query.eq('type', type)
 
-  const { data: listings } = await query
+  const { data: listings, error: listingsError } = await query
+  if (listingsError) console.error('[feed]', listingsError.message)
 
   return (
     <>

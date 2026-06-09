@@ -46,7 +46,7 @@ export default async function ProfilePage() {
 
   const { data: listings } = await supabase
     .from('listings')
-    .select(`*, author:profiles(full_name), faculty:faculties(name)`)
+    .select(`*, author:profiles!author_id(full_name), faculty:faculties!faculty_id(name)`)
     .eq('author_id', user.id)
     .order('created_at', { ascending: false })
 

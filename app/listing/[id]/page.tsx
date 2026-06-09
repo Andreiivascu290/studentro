@@ -20,13 +20,14 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const { id } = await params
   const supabase = await createClient()
 
-  const { data: listing } = await supabase
+  const { data: listing, error } = await supabase
     .from('listings')
-    .select(`*, author:profiles(full_name), faculty:faculties(name)`)
+    .select(`*, profiles!author_id(full_name), faculties!faculty_id(name)`)
     .eq('id', id)
     .eq('is_active', true)
-    .single()
+    .maybeSingle()
 
+  if (error) console.error('[listing detail]', error.message)
   if (!listing) notFound()
 
   const type = listing.type as keyof typeof TYPE_LABELS
@@ -54,9 +55,9 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
           <div className="border-t border-gray-100 pt-4 flex items-center justify-between text-sm text-gray-500">
             <div>
-              <span className="font-medium text-gray-700">{listing.author?.full_name}</span>
-              {listing.faculty && (
-                <span> · {listing.faculty.name.replace('Facultatea de ', '').replace('Facultatea ', '')}</span>
+              <span className="font-medium text-gray-700">{(listing as any).profiles?.full_name}</span>
+              {(listing as any).faculties && (
+                <span> · {(listing as any).faculties.name.replace('Facultatea de ', '').replace('Facultatea ', '')}</span>
               )}
             </div>
             <span>{date}</span>

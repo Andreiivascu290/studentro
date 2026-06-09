@@ -23,6 +23,7 @@ export async function createListing(data: {
     .single()
 
   if (error) throw new Error(error.message)
+  if (!listing) throw new Error('Listing created but ID not returned — check RLS policies')
 
   redirect(`/listing/${listing.id}`)
 }
