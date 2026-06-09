@@ -26,3 +26,26 @@ export async function completeOnboarding(data: {
 
   redirect('/feed')
 }
+
+export async function updateProfile(data: {
+  full_name: string
+  bio: string | null
+  mode: 'consumer' | 'provider' | 'both'
+  avatar_url: string | null
+  banner_color: string
+  banner_url: string | null
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) redirect('/auth/login')
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({ ...data, updated_at: new Date().toISOString() })
+    .eq('id', user.id)
+
+  if (error) throw new Error(error.message)
+
+  redirect('/profile')
+}

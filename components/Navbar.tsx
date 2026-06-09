@@ -15,6 +15,9 @@ export default async function Navbar() {
         <div className="flex items-center gap-3">
           {user ? (
             <>
+              <Link href="/profile" className="text-sm text-gray-600 hover:text-gray-900 transition-colors">
+                Profil
+              </Link>
               <Link
                 href="/listing/new"
                 className="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
