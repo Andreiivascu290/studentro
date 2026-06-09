@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:www.unitbv.ro)",
+      "WebFetch(domain:iesc.unitbv.ro)"
+    ]
+  }
+}
