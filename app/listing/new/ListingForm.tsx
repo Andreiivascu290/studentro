@@ -4,7 +4,8 @@ import { createListing } from '@/app/actions/listing'
 import { useState } from 'react'
 
 type ListingType = 'material' | 'tutoring' | 'study_group' | 'project'
-type Faculty = { id: string; name: string }
+type Specialization = { id: string; name: string; level: string }
+type Faculty = { id: string; name: string; specializations: Specialization[] }
 
 const TYPES = [
   { value: 'material' as ListingType, label: 'Material', description: 'Notițe, cursuri, rezolvări, cărți' },
@@ -12,6 +13,12 @@ const TYPES = [
   { value: 'study_group' as ListingType, label: 'Grup de studiu', description: 'Cauți colegi cu care să înveți' },
   { value: 'project' as ListingType, label: 'Proiect', description: 'Ai nevoie de oameni pentru un proiect' },
 ]
+
+const LEVEL_LABELS: Record<string, string> = {
+  bachelor: 'Licență',
+  master: 'Master',
+  phd: 'Doctorat',
+}
 
 type Props = {
   facultyId: string | null
@@ -27,13 +34,48 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
   const [description, setDescription] = useState('')
   const [isFree, setIsFree] = useState(true)
   const [price, setPrice] = useState('')
+
   const [targetAll, setTargetAll] = useState(true)
   const [selectedFaculties, setSelectedFaculties] = useState<Set<string>>(new Set())
+  const [facultySearch, setFacultySearch] = useState('')
+
+  const [targetAllSpecializations, setTargetAllSpecializations] = useState(true)
+  const [selectedSpecializations, setSelectedSpecializations] = useState<Set<string>>(new Set())
+  const [specializationSearch, setSpecializationSearch] = useState('')
+
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const visibleSpecializations = faculties
+    .filter(f => selectedFaculties.has(f.id))
+    .flatMap(f => f.specializations)
+
+  const filteredSpecializations = visibleSpecializations.filter(s =>
+    s.name.toLowerCase().includes(specializationSearch.toLowerCase())
+  )
+
+  const specsUnlocked = !targetAll && selectedFaculties.size > 0
+
   function toggleFaculty(id: string) {
     setSelectedFaculties(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+        const specs = faculties.find(f => f.id === id)?.specializations ?? []
+        setSelectedSpecializations(prev2 => {
+          const next2 = new Set(prev2)
+          specs.forEach(s => next2.delete(s.id))
+          return next2
+        })
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  function toggleSpecialization(id: string) {
+    setSelectedSpecializations(prev => {
       const next = new Set(prev)
       next.has(id) ? next.delete(id) : next.add(id)
       return next
@@ -49,6 +91,10 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
       setError('Selectează cel puțin o facultate sau alege "Toate".')
       return
     }
+    if (specsUnlocked && !targetAllSpecializations && selectedSpecializations.size === 0) {
+      setError('Selectează cel puțin o specializare sau alege "Toate specializările".')
+      return
+    }
 
     setError('')
     setLoading(true)
@@ -62,6 +108,8 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
       institution_id: institutionId,
       targetAll,
       facultyIds: Array.from(selectedFaculties),
+      targetAllSpecializations: !specsUnlocked || targetAllSpecializations,
+      specializationIds: Array.from(selectedSpecializations),
     })
   }
 
@@ -122,14 +170,20 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
         </div>
       </div>
 
-      {/* Faculty targeting */}
+      {/* Facultăți */}
       <div className="bg-white rounded-2xl border border-gray-200 p-5">
         <label className="block text-sm font-medium text-gray-700 mb-1">Vizibil pentru</label>
         <p className="text-xs text-gray-400 mb-4">Alege ce facultăți pot vedea anunțul.</p>
 
         <label className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer mb-3 transition-colors ${targetAll ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}>
-          <input type="checkbox" checked={targetAll} onChange={e => { setTargetAll(e.target.checked); if (e.target.checked) setSelectedFaculties(new Set()) }}
-            className="w-4 h-4 accent-blue-600" />
+          <input type="checkbox" checked={targetAll} onChange={e => {
+            setTargetAll(e.target.checked)
+            if (e.target.checked) {
+              setSelectedFaculties(new Set())
+              setSelectedSpecializations(new Set())
+              setTargetAllSpecializations(true)
+            }
+          }} className="w-4 h-4 accent-blue-600" />
           <div>
             <div className="text-sm font-medium text-gray-900">Toate facultățile</div>
             <div className="text-xs text-gray-500">Anunțul apare în feed-ul tuturor</div>
@@ -138,7 +192,14 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
 
         {!targetAll && (
           <div className="space-y-2">
-            {faculties.map(f => (
+            <input
+              type="text"
+              placeholder="Caută facultate..."
+              value={facultySearch}
+              onChange={e => setFacultySearch(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-1"
+            />
+            {faculties.filter(f => shortName(f.name).toLowerCase().includes(facultySearch.toLowerCase())).map(f => (
               <label key={f.id} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${selectedFaculties.has(f.id) ? 'border-blue-400 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
                 <input type="checkbox" checked={selectedFaculties.has(f.id)} onChange={() => toggleFaculty(f.id)}
                   className="w-4 h-4 accent-blue-600 flex-shrink-0" />
@@ -148,6 +209,67 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
           </div>
         )}
       </div>
+
+      {/* Specializări */}
+      {!targetAll && (
+        <div className={`bg-white rounded-2xl border p-5 transition-all ${specsUnlocked ? 'border-gray-200' : 'border-gray-100'}`}>
+          <label className={`block text-sm font-medium mb-1 ${specsUnlocked ? 'text-gray-700' : 'text-gray-400'}`}>
+            Specializare
+          </label>
+          <p className={`text-xs mb-4 ${specsUnlocked ? 'text-gray-400' : 'text-gray-300'}`}>
+            {specsUnlocked
+              ? 'Restrânge vizibilitatea la specializări specifice din facultățile selectate.'
+              : 'Selectează mai întâi cel puțin o facultate pentru a alege specializarea.'}
+          </p>
+
+          {!specsUnlocked ? (
+            <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-xl border border-dashed border-gray-200 cursor-not-allowed">
+              <span className="text-xs text-gray-300">Deblocat după alegerea facultății</span>
+            </div>
+          ) : (
+            <>
+              <label className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer mb-3 transition-colors ${targetAllSpecializations ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}>
+                <input type="checkbox" checked={targetAllSpecializations}
+                  onChange={e => {
+                    setTargetAllSpecializations(e.target.checked)
+                    if (e.target.checked) setSelectedSpecializations(new Set())
+                  }}
+                  className="w-4 h-4 accent-blue-600" />
+                <div>
+                  <div className="text-sm font-medium text-gray-900">Toate specializările</div>
+                  <div className="text-xs text-gray-500">Din facultățile selectate mai sus</div>
+                </div>
+              </label>
+
+              {!targetAllSpecializations && (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    placeholder="Caută specializare..."
+                    value={specializationSearch}
+                    onChange={e => setSpecializationSearch(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-1"
+                  />
+                  {filteredSpecializations.length === 0 ? (
+                    <p className="text-sm text-gray-400 text-center py-4">Nicio specializare găsită</p>
+                  ) : (
+                    filteredSpecializations.map(s => (
+                      <label key={s.id} className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${selectedSpecializations.has(s.id) ? 'border-blue-400 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
+                        <div className="flex items-center gap-3">
+                          <input type="checkbox" checked={selectedSpecializations.has(s.id)} onChange={() => toggleSpecialization(s.id)}
+                            className="w-4 h-4 accent-blue-600 flex-shrink-0" />
+                          <span className="text-sm text-gray-700">{s.name}</span>
+                        </div>
+                        <span className="text-xs text-gray-400 flex-shrink-0">{LEVEL_LABELS[s.level] ?? s.level}</span>
+                      </label>
+                    ))
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 

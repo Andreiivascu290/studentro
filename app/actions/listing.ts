@@ -12,13 +12,15 @@ export async function createListing(data: {
   institution_id: string | null
   targetAll: boolean
   facultyIds: string[]
+  targetAllSpecializations: boolean
+  specializationIds: string[]
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
 
-  const { targetAll, facultyIds, ...listingData } = data
+  const { targetAll, facultyIds, targetAllSpecializations, specializationIds, ...listingData } = data
 
   const { data: listing, error } = await supabase
     .from('listings')
@@ -35,6 +37,12 @@ export async function createListing(data: {
     )
   }
 
+  if (!targetAll && !targetAllSpecializations && specializationIds.length > 0) {
+    await supabase.from('listing_specializations').insert(
+      specializationIds.map(sid => ({ listing_id: listing.id, specialization_id: sid }))
+    )
+  }
+
   redirect(`/listing/${listing.id}`)
 }
 
@@ -46,6 +54,8 @@ export async function updateListing(
     price: number | null
     targetAll: boolean
     facultyIds: string[]
+    targetAllSpecializations: boolean
+    specializationIds: string[]
   }
 ) {
   const supabase = await createClient()
@@ -67,10 +77,17 @@ export async function updateListing(
     .eq('id', listingId)
 
   await supabase.from('listing_faculties').delete().eq('listing_id', listingId)
+  await supabase.from('listing_specializations').delete().eq('listing_id', listingId)
 
   if (!data.targetAll && data.facultyIds.length > 0) {
     await supabase.from('listing_faculties').insert(
       data.facultyIds.map(fid => ({ listing_id: listingId, faculty_id: fid }))
+    )
+  }
+
+  if (!data.targetAll && !data.targetAllSpecializations && data.specializationIds.length > 0) {
+    await supabase.from('listing_specializations').insert(
+      data.specializationIds.map(sid => ({ listing_id: listingId, specialization_id: sid }))
     )
   }
 
@@ -83,11 +100,7 @@ export async function deleteListing(listingId: string): Promise<{ error?: string
 
   if (!user) redirect('/auth/login')
 
-  const { error } = await supabase
-    .from('listings')
-    .update({ is_active: false })
-    .eq('id', listingId)
-    .eq('author_id', user.id)
+  const { error } = await supabase.rpc('delete_own_listing', { p_listing_id: listingId })
 
   if (error) return { error: error.message }
 

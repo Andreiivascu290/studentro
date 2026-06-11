@@ -28,8 +28,18 @@ type Props = {
   created_at: string
 }
 
+function timeAgo(dateStr: string): string {
+  const diffMs = Date.now() - new Date(dateStr).getTime()
+  const diffMin = Math.floor(diffMs / 60000)
+  const diffHours = Math.floor(diffMs / 3600000)
+  const diffDays = Math.floor(diffMs / 86400000)
+  if (diffMin < 1) return 'Acum'
+  if (diffMin < 60) return `Acum ${diffMin} ${diffMin === 1 ? 'minut' : 'minute'}`
+  if (diffHours < 24) return `Acum ${diffHours} ${diffHours === 1 ? 'oră' : 'ore'}`
+  return `Acum ${diffDays} ${diffDays === 1 ? 'zi' : 'zile'}`
+}
+
 export default function ListingCard({ id, title, type, description, price, author, faculty, created_at }: Props) {
-  const date = new Date(created_at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })
 
   return (
     <Link href={`/listing/${id}`} className="block bg-white rounded-xl border border-gray-200 p-5 hover:border-blue-300 hover:shadow-sm transition-all">
@@ -50,7 +60,7 @@ export default function ListingCard({ id, title, type, description, price, autho
 
       <div className="flex items-center justify-between text-xs text-gray-400">
         <span>{author.full_name}{faculty ? ` · ${faculty.name.replace('Facultatea de ', '').replace('Facultatea ', '')}` : ''}</span>
-        <span>{date}</span>
+        <span>{timeAgo(created_at)}</span>
       </div>
     </Link>
   )

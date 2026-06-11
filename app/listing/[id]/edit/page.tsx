@@ -10,10 +10,9 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
 
   if (!user) redirect('/auth/login')
 
-  // fetch listing + facultățile targetate curent
   const { data: listing } = await supabase
     .from('listings')
-    .select('*, listing_faculties(faculty_id)')
+    .select('*, listing_faculties(faculty_id), listing_specializations(specialization_id)')
     .eq('id', id)
     .eq('is_active', true)
     .single()
@@ -21,7 +20,6 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
   if (!listing) notFound()
   if (listing.author_id !== user.id) redirect(`/listing/${id}`)
 
-  // fetch profilul pentru institution_id (ca să filtrăm facultățile)
   const { data: profile } = await supabase
     .from('profiles')
     .select('institution_id')
@@ -30,11 +28,12 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
 
   const { data: faculties } = await supabase
     .from('faculties')
-    .select('id, name')
+    .select('id, name, specializations(id, name, level)')
     .eq('institution_id', profile?.institution_id ?? '')
     .order('name')
 
   const currentFacultyIds = (listing.listing_faculties as { faculty_id: string }[]).map(lf => lf.faculty_id)
+  const currentSpecializationIds = (listing.listing_specializations as { specialization_id: string }[]).map(ls => ls.specialization_id)
 
   return (
     <>
@@ -45,6 +44,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
           listing={listing}
           faculties={faculties ?? []}
           currentFacultyIds={currentFacultyIds}
+          currentSpecializationIds={currentSpecializationIds}
         />
       </main>
     </>

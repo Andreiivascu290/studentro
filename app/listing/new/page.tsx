@@ -19,7 +19,7 @@ export default async function NewListingPage() {
 
   const { data: faculties } = await supabase
     .from('faculties')
-    .select('id, name')
+    .select('id, name, specializations(id, name, level)')
     .eq('institution_id', profile.institution_id)
     .order('name')
 
