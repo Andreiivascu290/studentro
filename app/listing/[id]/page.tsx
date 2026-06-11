@@ -1,3 +1,4 @@
+import BookingPanel from '@/components/BookingPanel'
 import Navbar from '@/components/Navbar'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
@@ -20,12 +21,15 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const { id } = await params
   const supabase = await createClient()
 
-  const { data: listing, error } = await supabase
-    .from('listings')
-    .select(`*, profiles!author_id(full_name), faculties!faculty_id(name)`)
-    .eq('id', id)
-    .eq('is_active', true)
-    .maybeSingle()
+  const [{ data: listing, error }, { data: { user } }] = await Promise.all([
+    supabase
+      .from('listings')
+      .select(`*, profiles!author_id(id, full_name), faculties!faculty_id(name)`)
+      .eq('id', id)
+      .eq('is_active', true)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+  ])
 
   if (error) console.error('[listing detail]', error.message)
   if (!listing) notFound()
@@ -35,33 +39,57 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     day: 'numeric', month: 'long', year: 'numeric'
   })
 
+  const authorId = (listing as any).profiles?.id
+  const authorName = (listing as any).profiles?.full_name
+  const isTutoring = type === 'tutoring'
+  const isOwnListing = user?.id === authorId
+
   return (
     <>
       <Navbar />
-      <main className="max-w-2xl mx-auto px-4 py-8">
-        <div className="bg-white rounded-2xl border border-gray-200 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${TYPE_COLORS[type]}`}>
-              {TYPE_LABELS[type]}
-            </span>
-            <span className="text-lg font-bold text-gray-900">
-              {listing.price === null || listing.price === 0 ? 'Gratuit' : `${listing.price} RON`}
-            </span>
-          </div>
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        <div className={`flex gap-6 ${isTutoring && !isOwnListing ? 'items-start' : ''}`}>
 
-          <h1 className="text-2xl font-bold text-gray-900 mb-3">{listing.title}</h1>
-
-          <p className="text-gray-600 whitespace-pre-wrap mb-6">{listing.description}</p>
-
-          <div className="border-t border-gray-100 pt-4 flex items-center justify-between text-sm text-gray-500">
-            <div>
-              <span className="font-medium text-gray-700">{(listing as any).profiles?.full_name}</span>
-              {(listing as any).faculties && (
-                <span> · {(listing as any).faculties.name.replace('Facultatea de ', '').replace('Facultatea ', '')}</span>
-              )}
+          {/* Detalii anunt */}
+          <div className="flex-1 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm p-6">
+            <div className="flex items-center justify-between mb-4">
+              <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${TYPE_COLORS[type]}`}>
+                {TYPE_LABELS[type]}
+              </span>
+              <span className="text-lg font-bold text-slate-800">
+                {listing.price === null || listing.price === 0 ? 'Gratuit' : `${listing.price} RON / oră`}
+              </span>
             </div>
-            <span>{date}</span>
+
+            <h1 className="text-2xl font-bold text-slate-900 mb-3">{listing.title}</h1>
+
+            <p className="text-slate-600 whitespace-pre-wrap mb-6">{listing.description}</p>
+
+            <div className="border-t border-slate-100 pt-4 flex items-center justify-between text-sm text-slate-500">
+              <div>
+                <span className="font-medium text-slate-700">{authorName}</span>
+                {(listing as any).faculties && (
+                  <span> · {(listing as any).faculties.name.replace('Facultatea de ', '').replace('Facultatea ', '')}</span>
+                )}
+              </div>
+              <span>{date}</span>
+            </div>
           </div>
+
+          {/* Panou programare — doar pentru meditații, doar daca nu esti autorul */}
+          {isTutoring && !isOwnListing && user && (
+            <div className="w-80 flex-shrink-0">
+              <BookingPanel listingId={listing.id} tutorId={authorId} />
+            </div>
+          )}
+
+          {/* Daca esti autorul anuntului de meditatie */}
+          {isTutoring && isOwnListing && (
+            <div className="w-80 flex-shrink-0 bg-blue-50/60 border border-blue-100 rounded-2xl p-5">
+              <p className="text-sm font-medium text-blue-700 mb-1">Anunțul tău</p>
+              <p className="text-xs text-blue-500">Studenții pot rezerva sesiuni prin acest anunț. Vezi programările în <a href="/calendar" className="underline font-medium">calendar</a>.</p>
+            </div>
+          )}
         </div>
       </main>
     </>

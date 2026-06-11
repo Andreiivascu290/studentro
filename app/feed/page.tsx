@@ -1,21 +1,16 @@
-import ListingCard from '@/components/ListingCard'
+import FeedSection from '@/components/FeedSection'
 import Navbar from '@/components/Navbar'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
-const TYPE_FILTERS = [
-  { value: '', label: 'Toate' },
-  { value: 'material', label: 'Materiale' },
-  { value: 'tutoring', label: 'Meditații' },
-  { value: 'study_group', label: 'Grupuri' },
-  { value: 'project', label: 'Proiecte' },
+const TYPE_SECTIONS = [
+  { value: 'material',    label: 'Materiale',        id: 'materiale', badgeClass: 'bg-blue-100 text-blue-700',     dotClass: 'bg-blue-500' },
+  { value: 'tutoring',    label: 'Meditații',         id: 'meditatii', badgeClass: 'bg-green-100 text-green-700',   dotClass: 'bg-green-500' },
+  { value: 'study_group', label: 'Grupuri de studiu', id: 'grupuri',   badgeClass: 'bg-purple-100 text-purple-700', dotClass: 'bg-purple-500' },
+  { value: 'project',     label: 'Proiecte',          id: 'proiecte',  badgeClass: 'bg-orange-100 text-orange-700', dotClass: 'bg-orange-500' },
 ]
 
-export default async function FeedPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ type?: string }>
-}) {
+export default async function FeedPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -29,55 +24,63 @@ export default async function FeedPage({
 
   if (!profile?.institution_id) redirect('/onboarding')
 
-  const { type } = await searchParams
+  const [{ data: listings, error: listingsError }, { data: favRows }] = await Promise.all([
+    supabase
+      .from('listings')
+      .select(`*, author:profiles!author_id(full_name), faculty:faculties!faculty_id(name)`)
+      .eq('is_active', true)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('favorites')
+      .select('listing_id')
+      .eq('user_id', user.id),
+  ])
 
-  let query = supabase
-    .from('listings')
-    .select(`*, author:profiles!author_id(full_name), faculty:faculties!faculty_id(name)`)
-    .eq('is_active', true)
-    .order('created_at', { ascending: false })
-
-  if (type) query = query.eq('type', type)
-
-  const { data: listings, error: listingsError } = await query
   if (listingsError) console.error('[feed]', listingsError.message)
+
+  const favoriteIds = favRows?.map(r => r.listing_id) ?? []
+  const grouped = Object.fromEntries(
+    TYPE_SECTIONS.map(s => [s.value, listings?.filter(l => l.type === s.value) ?? []])
+  )
 
   return (
     <>
       <Navbar />
-      <main className="max-w-3xl mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-xl font-bold text-gray-900">Bine ai venit, {profile.full_name}</h1>
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        <div className="mb-7">
+          <h1 className="text-2xl font-bold text-slate-800">
+            Bine ai venit, <span className="text-blue-500">{profile.full_name}</span>
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">Descoperă ce au postat colegii tăi</p>
         </div>
 
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
-          {TYPE_FILTERS.map(f => (
+        {/* Navigatie sectiuni */}
+        <div className="flex gap-3 mb-10 overflow-x-auto pb-1">
+          {TYPE_SECTIONS.map(s => (
             <a
-              key={f.value}
-              href={f.value ? `/feed?type=${f.value}` : '/feed'}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                (type ?? '') === f.value
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'
-              }`}
+              key={s.value}
+              href={`#${s.id}`}
+              className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-white/90 border border-slate-200 text-slate-700 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/60 hover:shadow-sm transition-all"
             >
-              {f.label}
+              <span className={`w-2 h-2 rounded-full ${s.dotClass}`} />
+              {s.label}
             </a>
           ))}
         </div>
 
-        {listings && listings.length > 0 ? (
-          <div className="space-y-3">
-            {listings.map(listing => (
-              <ListingCard key={listing.id} {...listing} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-16 text-gray-400">
-            <p className="text-lg mb-1">Niciun anunț momentan</p>
-            <p className="text-sm">Fii primul care publică!</p>
-          </div>
-        )}
+        {/* Sectiuni */}
+        <div className="space-y-12">
+          {TYPE_SECTIONS.map(s => (
+            <FeedSection
+              key={s.value}
+              id={s.id}
+              title={s.label}
+              listings={grouped[s.value] as any}
+              badgeClass={s.badgeClass}
+              favoriteIds={favoriteIds}
+            />
+          ))}
+        </div>
       </main>
     </>
   )

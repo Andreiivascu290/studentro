@@ -42,25 +42,23 @@ function timeAgo(dateStr: string): string {
 export default function ListingCard({ id, title, type, description, price, author, faculty, created_at }: Props) {
 
   return (
-    <Link href={`/listing/${id}`} className="block bg-white rounded-xl border border-gray-200 p-5 hover:border-blue-300 hover:shadow-sm transition-all">
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_COLORS[type]}`}>
-          {TYPE_LABELS[type]}
-        </span>
-        <span className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-          {price === null || price === 0 ? 'Gratuit' : `${price} RON`}
-        </span>
-      </div>
+    <Link href={`/listing/${id}`} className="block bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 p-5 pr-12 hover:border-blue-200 hover:shadow-md hover:shadow-blue-50 transition-all h-full">
+      {/* Badge — inima e pozitionata absolut deasupra, in top-right */}
+      <span className={`inline-block text-xs font-medium px-2.5 py-0.5 rounded-full mb-2 ${TYPE_COLORS[type]}`}>
+        {TYPE_LABELS[type]}
+      </span>
 
-      <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{title}</h3>
+      <h3 className="font-semibold text-slate-800 mb-1 line-clamp-1">{title}</h3>
 
       {description && (
-        <p className="text-sm text-gray-500 line-clamp-2 mb-3">{description}</p>
+        <p className="text-sm text-slate-500 line-clamp-2 mb-3">{description}</p>
       )}
 
-      <div className="flex items-center justify-between text-xs text-gray-400">
+      <div className="flex items-center justify-between text-xs text-slate-400 mt-auto pt-2">
         <span>{author.full_name}{faculty ? ` · ${faculty.name.replace('Facultatea de ', '').replace('Facultatea ', '')}` : ''}</span>
-        <span>{timeAgo(created_at)}</span>
+<span className="font-semibold text-slate-600 whitespace-nowrap">
+          {price === null || price === 0 ? 'Gratuit' : `${price} RON`}
+        </span>
       </div>
     </Link>
   )

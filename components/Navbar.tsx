@@ -1,41 +1,63 @@
-import { logout } from '@/app/actions/auth'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import ProfileDropdown from './ProfileDropdown'
 
 export default async function Navbar() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
+  let profile: { full_name: string; avatar_url: string | null } | null = null
+  if (user) {
+    const { data } = await supabase
+      .from('profiles')
+      .select('full_name, avatar_url')
+      .eq('id', user.id)
+      .single()
+    profile = data
+  }
+
+  const firstName = profile?.full_name?.split(' ')[0] ?? ''
+
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-10">
+    <nav className="bg-blue-50/80 backdrop-blur-md border-b border-blue-100 sticky top-0 z-10">
       <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
-        <Link href={user ? '/feed' : '/'} className="font-bold text-gray-900 text-lg">
-          StudentRO
+        <Link href={user ? '/feed' : '/'} className="text-lg font-black text-slate-900 tracking-tight">
+          Student<span className="text-blue-500">RO</span>
         </Link>
-        <div className="flex items-center gap-3">
-          {user ? (
-            <>
-              <Link href="/profile" className="text-sm text-gray-600 hover:text-gray-900 transition-colors">
-                Profil
-              </Link>
-              <Link
-                href="/listing/new"
-                className="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-              >
-                + Anunț nou
-              </Link>
-              <form action={logout}>
-                <button className="text-sm text-gray-500 hover:text-gray-800 transition-colors">
-                  Ieșire
-                </button>
-              </form>
-            </>
-          ) : (
-            <Link href="/auth/login" className="text-sm font-medium text-blue-600 hover:underline">
-              Intră în cont
+
+        {user && profile ? (
+          <div className="flex items-center gap-2">
+            {/* Favorite */}
+            <Link
+              href="/favorites"
+              aria-label="Favorite"
+              className="p-2 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 transition-all"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+              </svg>
             </Link>
-          )}
-        </div>
+
+            {/* Anunț nou */}
+            <Link
+              href="/listing/new"
+              className="bg-blue-500 hover:bg-blue-400 text-white px-4 py-1.5 rounded-lg text-sm font-medium transition-colors shadow-sm shadow-blue-200"
+            >
+              + Anunț nou
+            </Link>
+
+            {/* Profil dropdown */}
+            <ProfileDropdown
+              firstName={firstName}
+              fullName={profile.full_name}
+              avatarUrl={profile.avatar_url}
+            />
+          </div>
+        ) : (
+          <Link href="/auth/login" className="text-sm font-medium text-blue-500 hover:text-blue-600 transition-colors">
+            Intră în cont
+          </Link>
+        )}
       </div>
     </nav>
   )
