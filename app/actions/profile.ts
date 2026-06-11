@@ -34,6 +34,10 @@ export async function updateProfile(data: {
   avatar_url: string | null
   banner_color: string
   banner_url: string | null
+  institution_id: string | null
+  faculty_id: string | null
+  specialization_id: string | null
+  year_of_study: number | null
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
