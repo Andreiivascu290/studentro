@@ -20,11 +20,7 @@ export default async function FeedPage() {
   const [{ data: listings, error: listingsError }, { data: favRows }] = await Promise.all([
     supabase
       .from('listings')
-      .select(`
-        *,
-        author:profiles!author_id(full_name),
-        faculty:faculties!faculty_id(name, institution:institutions!institution_id(city))
-      `)
+      .select(`*, author:profiles!author_id(full_name), faculty:faculties!faculty_id(name)`)
       .eq('is_active', true)
       .order('created_at', { ascending: false }),
     supabase

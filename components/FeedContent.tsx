@@ -18,7 +18,7 @@ type Listing = {
   description: string | null
   price: number | null
   author: { full_name: string }
-  faculty: { name: string; institution: { city: string } | null } | null
+  faculty: { name: string } | null
   created_at: string
 }
 
@@ -39,16 +39,20 @@ export default function FeedContent({
     setFaculty('')
   }
 
+  const cityFacultyNames = useMemo(
+    () => city ? new Set(getFacultiesForCity(city).map(f => f.name)) : null,
+    [city]
+  )
+
   const filtered = useMemo(() => {
     if (!city && !faculty) return listings
     return listings.filter(l => {
-      const lCity = l.faculty?.institution?.city ?? ''
       const lFaculty = l.faculty?.name ?? ''
-      if (city && faculty) return lCity === city && lFaculty === faculty
-      if (city) return lCity === city
+      if (faculty) return lFaculty === faculty
+      if (city) return cityFacultyNames!.has(lFaculty)
       return true
     })
-  }, [listings, city, faculty])
+  }, [listings, city, faculty, cityFacultyNames])
 
   const grouped = Object.fromEntries(
     TYPE_SECTIONS.map(s => [s.value, filtered.filter(l => l.type === s.value)])
