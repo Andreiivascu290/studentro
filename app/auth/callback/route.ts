@@ -7,20 +7,25 @@ export async function GET(request: Request) {
   const code = searchParams.get('code')
   const token_hash = searchParams.get('token_hash')
   const type = searchParams.get('type') as EmailOtpType | null
-  const next = searchParams.get('next') ?? '/feed'
-
+  const next = searchParams.get('next') ?? '/onboarding'
   const supabase = await createClient()
 
-  // Flux confirmare email (token_hash) — funcționează cross-device și pe telefon
+  // Email OTP (token_hash) — funcționează cross-device și pe telefon
   if (token_hash && type) {
     const { error } = await supabase.auth.verifyOtp({ token_hash, type })
-    if (!error) return NextResponse.redirect(`${origin}${next}`)
+    if (!error) {
+      return NextResponse.redirect(
+        `${origin}/auth/verified?next=${encodeURIComponent(next)}`
+      )
+    }
   }
 
-  // Flux PKCE / OAuth (code) — același browser ca cel în care s-a pornit fluxul
+  // PKCE / OAuth (code) — același browser ca cel în care s-a pornit fluxul
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) return NextResponse.redirect(`${origin}${next}`)
+    if (!error) {
+      return NextResponse.redirect(`${origin}${next}`)
+    }
   }
 
   return NextResponse.redirect(`${origin}/auth/login?error=link_expirat`)

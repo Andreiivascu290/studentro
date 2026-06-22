@@ -5,13 +5,23 @@ import { useState } from 'react'
 const MONTHS_RO = ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie']
 const DAYS_RO = ['Lu','Ma','Mi','Jo','Vi','Sâ','Du']
 
+const TYPE_CONFIG: Record<string, { label: string; color: string; dot: string }> = {
+  tutoring: { label: 'Meditație', color: 'bg-green-100 text-green-700', dot: 'bg-green-500' },
+  study_group: { label: 'Grup de studiu', color: 'bg-purple-100 text-purple-700', dot: 'bg-purple-500' },
+  material: { label: 'Material', color: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500' },
+  project: { label: 'Proiect', color: 'bg-orange-100 text-orange-700', dot: 'bg-orange-500' },
+}
+
 type Session = {
   id: string
   scheduled_at: string
   status: string
-  listing: { title: string; id: string }
-  tutor: { full_name: string }
-  student: { full_name: string }
+  tutor_id: string
+  student_id: string
+  listing: { title: string; id: string; type: string } | null
+  tutor: { full_name: string } | null
+  student: { full_name: string } | null
+  timeslot: { starts_at: string; ends_at: string } | null
 }
 
 type CalendarDay = { day: number; inMonth: boolean }
@@ -29,15 +39,8 @@ function buildCalendarDays(year: number, month: number): CalendarDay[] {
   return days
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-700',
-  confirmed: 'bg-green-100 text-green-700',
-  cancelled: 'bg-red-100 text-red-600',
-}
-const STATUS_LABELS: Record<string, string> = {
-  pending: 'În așteptare',
-  confirmed: 'Confirmată',
-  cancelled: 'Anulată',
+function fmtTime(isoStr: string) {
+  return new Date(isoStr).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
 }
 
 export default function CalendarClient({ sessions, userId }: { sessions: Session[]; userId: string }) {
@@ -48,17 +51,16 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
 
   const days = buildCalendarDays(viewYear, viewMonth)
 
-  // Zile care au sesiuni in luna curenta
-  const sessionDays = new Set(
-    sessions
-      .filter(s => {
-        const d = new Date(s.scheduled_at)
-        return d.getFullYear() === viewYear && d.getMonth() === viewMonth
-      })
-      .map(s => new Date(s.scheduled_at).getDate())
-  )
+  const sessionsByDay = new Map<number, Session[]>()
+  sessions.forEach(s => {
+    const d = new Date(s.scheduled_at)
+    if (d.getFullYear() === viewYear && d.getMonth() === viewMonth) {
+      const day = d.getDate()
+      if (!sessionsByDay.has(day)) sessionsByDay.set(day, [])
+      sessionsByDay.get(day)!.push(s)
+    }
+  })
 
-  // Sesiuni pentru ziua selectata
   const selectedSessions = selected
     ? sessions.filter(s => {
         const d = new Date(s.scheduled_at)
@@ -87,12 +89,12 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">Calendar meditații</h1>
-        <p className="text-sm text-slate-400 mt-1">Urmărește și gestionează sesiunile tale</p>
+        <h1 className="text-2xl font-bold text-slate-800">Calendar</h1>
+        <p className="text-sm text-slate-400 mt-1">Sesiunile tale rezervate</p>
       </div>
 
       <div className="flex gap-6 items-start">
-        {/* Calendar */}
+        {/* Calendar grid */}
         <div className="flex-1 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <div className="flex items-center gap-3">
@@ -126,7 +128,8 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
             {days.map((cell, i) => {
               const todayCell = isToday(cell.day, cell.inMonth)
               const isSelected = selected === dayKey(cell.day) && cell.inMonth
-              const hasSession = cell.inMonth && sessionDays.has(cell.day)
+              const daySessions = cell.inMonth ? (sessionsByDay.get(cell.day) ?? []) : []
+              const dotTypes = [...new Set(daySessions.map(s => s.listing?.type ?? 'tutoring'))]
 
               return (
                 <button
@@ -149,8 +152,12 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
                   `}>
                     {cell.day}
                   </span>
-                  {hasSession && (
-                    <span className="absolute bottom-1.5 w-1.5 h-1.5 rounded-full bg-blue-500" />
+                  {dotTypes.length > 0 && (
+                    <div className="flex gap-0.5 mt-1">
+                      {dotTypes.slice(0, 3).map(t => (
+                        <span key={t} className={`w-1.5 h-1.5 rounded-full ${TYPE_CONFIG[t]?.dot ?? 'bg-blue-500'}`} />
+                      ))}
+                    </div>
                   )}
                 </button>
               )
@@ -158,7 +165,7 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
           </div>
         </div>
 
-        {/* Detalii zi selectata */}
+        {/* Day detail panel */}
         <div className="w-72 flex-shrink-0 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm p-5">
           {selected ? (
             <>
@@ -167,22 +174,35 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
               </h3>
               {selectedSessions.length > 0 ? (
                 <div className="space-y-3">
-                  {selectedSessions.map(s => {
-                    const time = new Date(s.scheduled_at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
-                    const isStudent = s.student.full_name !== undefined
-                    return (
-                      <a key={s.id} href={`/listing/${s.listing.id}`} className="block bg-slate-50 hover:bg-blue-50 border border-slate-100 hover:border-blue-200 rounded-xl p-3 transition-all">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-semibold text-slate-800 text-sm">{time}</span>
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[s.status]}`}>
-                            {STATUS_LABELS[s.status]}
-                          </span>
-                        </div>
-                        <p className="text-sm text-slate-700 line-clamp-1">{s.listing.title}</p>
-                        <p className="text-xs text-slate-400 mt-0.5">cu {s.tutor.full_name}</p>
-                      </a>
-                    )
-                  })}
+                  {selectedSessions
+                    .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
+                    .map(s => {
+                      const listingType = s.listing?.type ?? 'tutoring'
+                      const cfg = TYPE_CONFIG[listingType] ?? TYPE_CONFIG.tutoring
+                      const otherPerson = userId === s.tutor_id
+                        ? s.student?.full_name
+                        : s.tutor?.full_name
+                      const startTime = fmtTime(s.timeslot?.starts_at ?? s.scheduled_at)
+                      const endTime = s.timeslot?.ends_at ? fmtTime(s.timeslot.ends_at) : null
+
+                      return (
+                        <a key={s.id} href={`/listing/${s.listing?.id}`}
+                          className="block bg-slate-50 hover:bg-blue-50/60 border border-slate-100 hover:border-blue-200 rounded-xl p-3 transition-all">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${cfg.color}`}>
+                              {cfg.label}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-700">
+                              {startTime}{endTime ? ` – ${endTime}` : ''}
+                            </span>
+                          </div>
+                          <p className="text-sm font-medium text-slate-800 line-clamp-1 mb-1">{s.listing?.title}</p>
+                          {otherPerson && (
+                            <p className="text-xs text-slate-400">cu {otherPerson}</p>
+                          )}
+                        </a>
+                      )
+                    })}
                 </div>
               ) : (
                 <div className="text-center py-8 text-slate-400">
@@ -196,6 +216,9 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
               </svg>
               <p className="text-sm">Selectează o zi</p>
+              {sessions.length === 0 && (
+                <p className="text-xs text-slate-300 mt-2">Nu ai rezervări încă</p>
+              )}
             </div>
           )}
         </div>

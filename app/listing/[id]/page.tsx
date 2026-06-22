@@ -1,4 +1,4 @@
-import BookingPanel from '@/components/BookingPanel'
+import TimeslotList from '@/components/TimeslotList'
 import Navbar from '@/components/Navbar'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
@@ -41,16 +41,22 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
   const authorId = (listing as any).profiles?.id
   const authorName = (listing as any).profiles?.full_name
-  const isTutoring = type === 'tutoring'
   const isOwnListing = user?.id === authorId
+  const hasTimeslots = type === 'tutoring' || type === 'study_group'
+
+  let timeslots: any[] = []
+  if (hasTimeslots) {
+    const { data } = await supabase.rpc('get_timeslots_for_listing', { p_listing_id: id })
+    timeslots = data ?? []
+  }
 
   return (
     <>
       <Navbar />
       <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className={`flex gap-6 ${isTutoring && !isOwnListing ? 'items-start' : ''}`}>
+        <div className={`flex gap-6 ${hasTimeslots ? 'items-start' : ''}`}>
 
-          {/* Detalii anunt */}
+          {/* Detalii anunț */}
           <div className="flex-1 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
               <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${TYPE_COLORS[type]}`}>
@@ -76,18 +82,15 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </div>
           </div>
 
-          {/* Panou programare — doar pentru meditații, doar daca nu esti autorul */}
-          {isTutoring && !isOwnListing && user && (
+          {/* Panou timeslots — meditații și grupuri de studiu */}
+          {hasTimeslots && (
             <div className="w-80 flex-shrink-0">
-              <BookingPanel listingId={listing.id} tutorId={authorId} />
-            </div>
-          )}
-
-          {/* Daca esti autorul anuntului de meditatie */}
-          {isTutoring && isOwnListing && (
-            <div className="w-80 flex-shrink-0 bg-blue-50/60 border border-blue-100 rounded-2xl p-5">
-              <p className="text-sm font-medium text-blue-700 mb-1">Anunțul tău</p>
-              <p className="text-xs text-blue-500">Studenții pot rezerva sesiuni prin acest anunț. Vezi programările în <a href="/calendar" className="underline font-medium">calendar</a>.</p>
+              <TimeslotList
+                initialSlots={timeslots}
+                listingType={type as 'tutoring' | 'study_group'}
+                isOwnListing={isOwnListing}
+                isLoggedIn={!!user}
+              />
             </div>
           )}
         </div>

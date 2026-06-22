@@ -14,13 +14,14 @@ export async function createListing(data: {
   facultyIds: string[]
   targetAllSpecializations: boolean
   specializationIds: string[]
+  timeslots?: Array<{ starts_at: string; ends_at: string; max_participants: number }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
 
-  const { targetAll, facultyIds, targetAllSpecializations, specializationIds, ...listingData } = data
+  const { targetAll, facultyIds, targetAllSpecializations, specializationIds, timeslots, ...listingData } = data
 
   const { data: listing, error } = await supabase
     .from('listings')
@@ -40,6 +41,12 @@ export async function createListing(data: {
   if (!targetAll && !targetAllSpecializations && specializationIds.length > 0) {
     await supabase.from('listing_specializations').insert(
       specializationIds.map(sid => ({ listing_id: listing.id, specialization_id: sid }))
+    )
+  }
+
+  if (timeslots && timeslots.length > 0) {
+    await supabase.from('listing_timeslots').insert(
+      timeslots.map(t => ({ listing_id: listing.id, ...t }))
     )
   }
 
