@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -12,23 +12,57 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [emailUnconfirmed, setEmailUnconfirmed] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resent, setResent] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  function startCooldown() {
+    setCooldown(60)
+    timerRef.current = setInterval(() => {
+      setCooldown(prev => {
+        if (prev <= 1) { clearInterval(timerRef.current!); return 0 }
+        return prev - 1
+      })
+    }, 1000)
+  }
 
   async function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault()
     setError('')
+    setEmailUnconfirmed(false)
     setLoading(true)
 
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setError('Email sau parolă incorectă.')
+      if (error.message?.toLowerCase().includes('email not confirmed')) {
+        setEmailUnconfirmed(true)
+      } else {
+        setError('Email sau parolă incorectă.')
+      }
       setLoading(false)
       return
     }
 
     router.push('/feed')
     router.refresh()
+  }
+
+  async function handleResend() {
+    if (cooldown > 0 || !email) return
+    setResending(true)
+    setResent(false)
+    const supabase = createClient()
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding` },
+    })
+    setResending(false)
+    if (!error) { setResent(true); startCooldown() }
   }
 
   return (
@@ -113,6 +147,26 @@ export default function LoginPage() {
               <p className="text-sm text-red-300 bg-red-500/15 border border-red-400/25 rounded-xl px-3.5 py-2.5">
                 {error}
               </p>
+            )}
+
+            {emailUnconfirmed && (
+              <div className="bg-amber-500/10 border border-amber-400/25 rounded-xl px-3.5 py-3.5 space-y-2.5">
+                <p className="text-sm text-amber-300 font-medium">Emailul nu a fost confirmat încă.</p>
+                <p className="text-xs text-amber-300/70">
+                  Verifică inbox-ul pentru emailul de activare. Dacă nu l-ai primit, îl poți retrimite.
+                </p>
+                {resent && (
+                  <p className="text-xs text-green-400 font-medium">✓ Email retrimis! Verifică inbox-ul.</p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={resending || cooldown > 0}
+                  className="w-full py-2 rounded-lg border border-amber-400/30 text-sm font-medium text-amber-300 hover:bg-amber-400/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {resending ? 'Se trimite...' : cooldown > 0 ? `Retrimite (${cooldown}s)` : 'Retrimite emailul de confirmare'}
+                </button>
+              </div>
             )}
 
             <button

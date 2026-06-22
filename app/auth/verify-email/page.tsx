@@ -3,15 +3,18 @@
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useRef, useState, Suspense } from 'react'
 
 function VerifyEmailContent() {
   const router = useRouter()
   const params = useSearchParams()
   const email = params.get('email') ?? ''
+
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState(false)
   const [resendError, setResendError] = useState('')
+  const [cooldown, setCooldown] = useState(0)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
     const supabase = createClient()
@@ -23,10 +26,25 @@ function VerifyEmailContent() {
     return () => subscription.unsubscribe()
   }, [router])
 
+  useEffect(() => {
+    return () => { if (timerRef.current) clearInterval(timerRef.current) }
+  }, [])
+
+  function startCooldown() {
+    setCooldown(60)
+    timerRef.current = setInterval(() => {
+      setCooldown(prev => {
+        if (prev <= 1) { clearInterval(timerRef.current!); return 0 }
+        return prev - 1
+      })
+    }, 1000)
+  }
+
   async function handleResend() {
-    if (!email) return
+    if (!email || cooldown > 0) return
     setResending(true)
     setResendError('')
+    setResent(false)
     const supabase = createClient()
     const { error } = await supabase.auth.resend({
       type: 'signup',
@@ -34,9 +52,12 @@ function VerifyEmailContent() {
       options: { emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding` },
     })
     setResending(false)
-    if (error) { setResendError('Nu am putut retrimite emailul. Încearcă din nou.'); return }
+    if (error) {
+      setResendError('Nu am putut retrimite emailul. Încearcă din nou.')
+      return
+    }
     setResent(true)
-    setTimeout(() => setResent(false), 5000)
+    startCooldown()
   }
 
   const videoBackground = (
@@ -70,24 +91,19 @@ function VerifyEmailContent() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
                 </svg>
               </div>
-              {/* Pulsating ring */}
               <div className="absolute inset-0 rounded-full border-2 border-blue-400/40 animate-ping" />
             </div>
           </div>
 
           <h2 className="text-xl font-bold text-white text-center mb-2">Verifică emailul</h2>
 
-          {email ? (
-            <p className="text-sm text-blue-300/80 text-center mb-6">
-              Am trimis un link de confirmare la{' '}
-              <span className="text-white font-medium">{email}</span>.
-              Accesează-l pentru a-ți activa contul.
-            </p>
-          ) : (
-            <p className="text-sm text-blue-300/80 text-center mb-6">
-              Caută emailul de confirmare în inbox și accesează linkul primit.
-            </p>
-          )}
+          <p className="text-sm text-blue-300/80 text-center mb-6">
+            {email ? (
+              <>Am trimis un link la <span className="text-white font-medium">{email}</span>. Accesează-l pentru a-ți activa contul.</>
+            ) : (
+              'Caută emailul de confirmare în inbox și accesează linkul primit.'
+            )}
+          </p>
 
           {/* Status așteptare */}
           <div className="flex items-center justify-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-3 mb-5">
@@ -95,29 +111,46 @@ function VerifyEmailContent() {
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
             </svg>
-            <span className="text-sm text-blue-300/70">Așteptând confirmare... se va actualiza automat</span>
+            <span className="text-sm text-blue-300/70">Se actualizează automat după confirmare</span>
           </div>
 
-          {/* Resend */}
+          {/* Retrimite email */}
           {email && (
-            <div className="text-center mb-4">
-              {resent ? (
-                <p className="text-sm text-green-400">Email retrimis!</p>
-              ) : (
-                <button onClick={handleResend} disabled={resending}
-                  className="text-sm text-blue-400 hover:text-white transition-colors disabled:opacity-50">
-                  {resending ? 'Se trimite...' : 'Nu ai primit emailul? Retrimite'}
-                </button>
+            <div className="bg-white/5 border border-white/10 rounded-xl px-4 py-4 mb-4">
+              <p className="text-xs text-blue-300/60 mb-3 text-center">Nu ai primit emailul?</p>
+
+              {resent && (
+                <p className="text-sm text-green-400 text-center mb-2 font-medium">
+                  ✓ Email retrimis cu succes!
+                </p>
               )}
-              {resendError && <p className="text-xs text-red-400 mt-1">{resendError}</p>}
+              {resendError && (
+                <p className="text-xs text-red-400 text-center mb-2">{resendError}</p>
+              )}
+
+              <button
+                onClick={handleResend}
+                disabled={resending || cooldown > 0}
+                className="w-full py-2 rounded-xl border border-blue-400/30 text-sm font-medium transition-all disabled:opacity-50
+                  text-blue-400 hover:bg-blue-400/10 hover:border-blue-400/60 disabled:cursor-not-allowed"
+              >
+                {resending
+                  ? 'Se trimite...'
+                  : cooldown > 0
+                  ? `Retrimite (${cooldown}s)`
+                  : 'Retrimite emailul de confirmare'}
+              </button>
+
+              <p className="text-xs text-blue-300/40 text-center mt-2">
+                Verifică și folderul de spam
+              </p>
             </div>
           )}
 
-          {/* Cross-device hint */}
+          {/* Cross-device */}
           <div className="border-t border-white/10 pt-4 text-center">
-            <p className="text-xs text-blue-300/50 mb-2">Ai verificat emailul de pe alt dispozitiv?</p>
-            <Link href="/auth/login"
-              className="text-sm text-blue-400 hover:text-white font-medium transition-colors">
+            <p className="text-xs text-blue-300/50 mb-2">Ai verificat pe alt dispozitiv?</p>
+            <Link href="/auth/login" className="text-sm text-blue-400 hover:text-white font-medium transition-colors">
               Intră în cont →
             </Link>
           </div>
