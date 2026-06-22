@@ -8,18 +8,19 @@ export default async function CalendarPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
 
-  const { data: sessions } = await supabase
+  const { data: sessions, error: sessionsError } = await supabase
     .from('sessions')
     .select(`
       id, scheduled_at, status, tutor_id, student_id,
       listing:listings(id, title, type),
       tutor:profiles!tutor_id(full_name),
-      student:profiles!student_id(full_name),
-      timeslot:listing_timeslots(starts_at, ends_at)
+      student:profiles!student_id(full_name)
     `)
     .or(`student_id.eq.${user.id},tutor_id.eq.${user.id}`)
     .neq('status', 'cancelled')
     .order('scheduled_at', { ascending: true })
+
+  if (sessionsError) console.error('[calendar]', sessionsError.message)
 
   return (
     <>

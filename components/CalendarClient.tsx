@@ -5,11 +5,11 @@ import { useState } from 'react'
 const MONTHS_RO = ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie']
 const DAYS_RO = ['Lu','Ma','Mi','Jo','Vi','Sâ','Du']
 
-const TYPE_CONFIG: Record<string, { label: string; color: string; dot: string }> = {
-  tutoring: { label: 'Meditație', color: 'bg-green-100 text-green-700', dot: 'bg-green-500' },
-  study_group: { label: 'Grup de studiu', color: 'bg-purple-100 text-purple-700', dot: 'bg-purple-500' },
-  material: { label: 'Material', color: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500' },
-  project: { label: 'Proiect', color: 'bg-orange-100 text-orange-700', dot: 'bg-orange-500' },
+const TYPE_CONFIG: Record<string, { label: string; badgeClass: string; dotClass: string; glowStyle: string }> = {
+  tutoring:    { label: 'Meditație',     badgeClass: 'bg-green-100 text-green-700',   dotClass: 'bg-green-500',  glowStyle: '0 0 8px 2px rgba(34,197,94,0.55)' },
+  study_group: { label: 'Grup de studiu', badgeClass: 'bg-purple-100 text-purple-700', dotClass: 'bg-purple-500', glowStyle: '0 0 8px 2px rgba(168,85,247,0.55)' },
+  material:    { label: 'Material',       badgeClass: 'bg-blue-100 text-blue-700',     dotClass: 'bg-blue-500',   glowStyle: '0 0 8px 2px rgba(59,130,246,0.55)' },
+  project:     { label: 'Proiect',        badgeClass: 'bg-orange-100 text-orange-700', dotClass: 'bg-orange-500', glowStyle: '0 0 8px 2px rgba(249,115,22,0.55)' },
 }
 
 type Session = {
@@ -21,7 +21,6 @@ type Session = {
   listing: { title: string; id: string; type: string } | null
   tutor: { full_name: string } | null
   student: { full_name: string } | null
-  timeslot: { starts_at: string; ends_at: string } | null
 }
 
 type CalendarDay = { day: number; inMonth: boolean }
@@ -47,10 +46,11 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
   const today = new Date()
   const [viewYear, setViewYear] = useState(today.getFullYear())
   const [viewMonth, setViewMonth] = useState(today.getMonth())
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selectedDay, setSelectedDay] = useState<number | null>(null)
 
   const days = buildCalendarDays(viewYear, viewMonth)
 
+  // Grupează sesiunile pe ziua lunii curente
   const sessionsByDay = new Map<number, Session[]>()
   sessions.forEach(s => {
     const d = new Date(s.scheduled_at)
@@ -61,29 +61,21 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
     }
   })
 
-  const selectedSessions = selected
-    ? sessions.filter(s => {
-        const d = new Date(s.scheduled_at)
-        const [sy, sm, sd] = selected.split('-').map(Number)
-        return d.getFullYear() === sy && d.getMonth() === sm && d.getDate() === sd
-      })
+  const selectedSessions = selectedDay
+    ? (sessionsByDay.get(selectedDay) ?? []).sort(
+        (a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
+      )
     : []
 
   function prevMonth() {
     if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1) }
     else setViewMonth(m => m - 1)
-    setSelected(null)
+    setSelectedDay(null)
   }
   function nextMonth() {
     if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1) }
     else setViewMonth(m => m + 1)
-    setSelected(null)
-  }
-  function isToday(day: number, inMonth: boolean) {
-    return inMonth && day === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear()
-  }
-  function dayKey(day: number) {
-    return `${viewYear}-${viewMonth}-${day}`
+    setSelectedDay(null)
   }
 
   return (
@@ -93,9 +85,12 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
         <p className="text-sm text-slate-400 mt-1">Sesiunile tale rezervate</p>
       </div>
 
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-5 items-start">
+
         {/* Calendar grid */}
         <div className="flex-1 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+
+          {/* Header lună */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <div className="flex items-center gap-3">
               <button onClick={prevMonth} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors">
@@ -103,7 +98,9 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
                   <path fillRule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clipRule="evenodd" />
                 </svg>
               </button>
-              <h2 className="text-lg font-bold text-slate-800 w-44 text-center">{MONTHS_RO[viewMonth]} {viewYear}</h2>
+              <h2 className="text-lg font-bold text-slate-800 w-44 text-center">
+                {MONTHS_RO[viewMonth]} {viewYear}
+              </h2>
               <button onClick={nextMonth} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                   <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" />
@@ -111,52 +108,71 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
               </button>
             </div>
             <button
-              onClick={() => { setViewYear(today.getFullYear()); setViewMonth(today.getMonth()); setSelected(null) }}
+              onClick={() => { setViewYear(today.getFullYear()); setViewMonth(today.getMonth()); setSelectedDay(null) }}
               className="px-4 py-1.5 rounded-lg text-sm font-medium border border-blue-200 text-blue-500 hover:bg-blue-50 transition-colors"
             >
               Azi
             </button>
           </div>
 
+          {/* Zile săptămână */}
           <div className="grid grid-cols-7 border-b border-slate-100">
             {DAYS_RO.map(d => (
               <div key={d} className="py-3 text-center text-xs font-semibold text-slate-400 uppercase tracking-wide">{d}</div>
             ))}
           </div>
 
+          {/* Celule calendar */}
           <div className="grid grid-cols-7">
             {days.map((cell, i) => {
-              const todayCell = isToday(cell.day, cell.inMonth)
-              const isSelected = selected === dayKey(cell.day) && cell.inMonth
+              const isToday = cell.inMonth
+                && cell.day === today.getDate()
+                && viewMonth === today.getMonth()
+                && viewYear === today.getFullYear()
+              const isSelected = cell.inMonth && selectedDay === cell.day
               const daySessions = cell.inMonth ? (sessionsByDay.get(cell.day) ?? []) : []
-              const dotTypes = [...new Set(daySessions.map(s => s.listing?.type ?? 'tutoring'))]
+              // Tipuri unice de sesiuni din această zi
+              const uniqueTypes = [...new Set(daySessions.map(s => s.listing?.type ?? 'tutoring'))]
 
               return (
                 <button
                   key={i}
                   disabled={!cell.inMonth}
-                  onClick={() => cell.inMonth && setSelected(isSelected ? null : dayKey(cell.day))}
+                  onClick={() => {
+                    if (!cell.inMonth) return
+                    setSelectedDay(isSelected ? null : cell.day)
+                  }}
                   className={`
-                    relative h-14 flex flex-col items-center justify-start pt-2 text-sm transition-colors
-                    ${!cell.inMonth ? 'text-slate-300 cursor-default' : 'hover:bg-blue-50/60 cursor-pointer'}
-                    ${isSelected && !todayCell ? 'bg-blue-50' : ''}
+                    relative h-16 flex flex-col items-center justify-start pt-2 text-sm transition-colors
+                    ${!cell.inMonth ? 'text-slate-300 cursor-default' : 'cursor-pointer hover:bg-slate-50'}
+                    ${isSelected ? 'bg-blue-50' : ''}
                     ${i % 7 !== 6 ? 'border-r border-slate-50' : ''}
                     ${i < 35 ? 'border-b border-slate-50' : ''}
                   `}
                 >
+                  {/* Număr zi */}
                   <span className={`
-                    w-7 h-7 flex items-center justify-center rounded-full text-sm font-medium
-                    ${todayCell ? 'bg-blue-500 text-white font-bold' : ''}
-                    ${isSelected && !todayCell ? 'bg-blue-100 text-blue-600' : ''}
-                    ${!todayCell && !isSelected && cell.inMonth ? 'text-slate-700' : ''}
+                    w-7 h-7 flex items-center justify-center rounded-full text-sm font-medium mb-1
+                    ${isToday ? 'bg-blue-500 text-white font-bold' : ''}
+                    ${isSelected && !isToday ? 'bg-blue-100 text-blue-700 font-semibold' : ''}
+                    ${!isToday && !isSelected && cell.inMonth ? 'text-slate-700' : ''}
                   `}>
                     {cell.day}
                   </span>
-                  {dotTypes.length > 0 && (
-                    <div className="flex gap-0.5 mt-1">
-                      {dotTypes.slice(0, 3).map(t => (
-                        <span key={t} className={`w-1.5 h-1.5 rounded-full ${TYPE_CONFIG[t]?.dot ?? 'bg-blue-500'}`} />
-                      ))}
+
+                  {/* Doturi colorate cu glow */}
+                  {uniqueTypes.length > 0 && (
+                    <div className="flex gap-1 items-center">
+                      {uniqueTypes.slice(0, 3).map(t => {
+                        const cfg = TYPE_CONFIG[t] ?? TYPE_CONFIG.tutoring
+                        return (
+                          <span
+                            key={t}
+                            className={`w-2 h-2 rounded-full ${cfg.dotClass} flex-shrink-0`}
+                            style={{ boxShadow: cfg.glowStyle }}
+                          />
+                        )
+                      })}
                     </div>
                   )}
                 </button>
@@ -165,59 +181,81 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
           </div>
         </div>
 
-        {/* Day detail panel */}
-        <div className="w-72 flex-shrink-0 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm p-5">
-          {selected ? (
-            <>
-              <h3 className="font-semibold text-slate-700 mb-4 text-sm">
-                {selected.split('-')[2]} {MONTHS_RO[parseInt(selected.split('-')[1])]} {selected.split('-')[0]}
-              </h3>
-              {selectedSessions.length > 0 ? (
-                <div className="space-y-3">
-                  {selectedSessions
-                    .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
-                    .map(s => {
-                      const listingType = s.listing?.type ?? 'tutoring'
-                      const cfg = TYPE_CONFIG[listingType] ?? TYPE_CONFIG.tutoring
-                      const otherPerson = userId === s.tutor_id
-                        ? s.student?.full_name
-                        : s.tutor?.full_name
-                      const startTime = fmtTime(s.timeslot?.starts_at ?? s.scheduled_at)
-                      const endTime = s.timeslot?.ends_at ? fmtTime(s.timeslot.ends_at) : null
+        {/* Panou dreapta — detalii zi selectată */}
+        <div className="w-72 flex-shrink-0 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
 
-                      return (
-                        <a key={s.id} href={`/listing/${s.listing?.id}`}
-                          className="block bg-slate-50 hover:bg-blue-50/60 border border-slate-100 hover:border-blue-200 rounded-xl p-3 transition-all">
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${cfg.color}`}>
-                              {cfg.label}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-700">
-                              {startTime}{endTime ? ` – ${endTime}` : ''}
-                            </span>
+          {selectedDay ? (
+            <>
+              <div className="px-5 py-4 border-b border-slate-100">
+                <h3 className="font-bold text-slate-800 text-sm">
+                  {selectedDay} {MONTHS_RO[viewMonth]} {viewYear}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {selectedSessions.length === 0
+                    ? 'Nicio sesiune'
+                    : `${selectedSessions.length} sesiune${selectedSessions.length > 1 ? 'i' : ''}`}
+                </p>
+              </div>
+
+              <div className="p-4 space-y-3 max-h-[420px] overflow-y-auto">
+                {selectedSessions.length > 0 ? (
+                  selectedSessions.map(s => {
+                    const type = s.listing?.type ?? 'tutoring'
+                    const cfg = TYPE_CONFIG[type] ?? TYPE_CONFIG.tutoring
+                    const otherPerson = userId === s.tutor_id
+                      ? s.student?.full_name
+                      : s.tutor?.full_name
+                    const time = fmtTime(s.scheduled_at)
+
+                    return (
+                      <a key={s.id} href={`/listing/${s.listing?.id}`}
+                        className="block border border-slate-100 rounded-xl p-3.5 hover:border-slate-200 hover:bg-slate-50 transition-all group">
+
+                        {/* Linie colorată stânga */}
+                        <div className="flex gap-3">
+                          <div
+                            className="w-1 rounded-full flex-shrink-0"
+                            style={{
+                              background: cfg.dotClass.includes('green') ? '#22c55e'
+                                : cfg.dotClass.includes('purple') ? '#a855f7'
+                                : cfg.dotClass.includes('orange') ? '#f97316'
+                                : '#3b82f6',
+                              boxShadow: cfg.glowStyle,
+                            }}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${cfg.badgeClass}`}>
+                                {cfg.label}
+                              </span>
+                              <span className="text-xs font-bold text-slate-700 flex-shrink-0">{time}</span>
+                            </div>
+                            <p className="text-sm font-semibold text-slate-800 line-clamp-2 group-hover:text-blue-600 transition-colors">
+                              {s.listing?.title ?? 'Sesiune'}
+                            </p>
+                            {otherPerson && (
+                              <p className="text-xs text-slate-400 mt-1">cu {otherPerson}</p>
+                            )}
                           </div>
-                          <p className="text-sm font-medium text-slate-800 line-clamp-1 mb-1">{s.listing?.title}</p>
-                          {otherPerson && (
-                            <p className="text-xs text-slate-400">cu {otherPerson}</p>
-                          )}
-                        </a>
-                      )
-                    })}
-                </div>
-              ) : (
-                <div className="text-center py-8 text-slate-400">
-                  <p className="text-sm">Nicio sesiune în această zi</p>
-                </div>
-              )}
+                        </div>
+                      </a>
+                    )
+                  })
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-sm text-slate-400">Nicio sesiune în această zi</p>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
-            <div className="text-center py-8 text-slate-400">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor" className="w-8 h-8 mx-auto mb-2 text-slate-200">
+            <div className="flex flex-col items-center justify-center py-16 px-5 text-center">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor" className="w-10 h-10 text-slate-200 mb-3">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
               </svg>
-              <p className="text-sm">Selectează o zi</p>
+              <p className="text-sm text-slate-400">Apasă pe o zi pentru a vedea sesiunile</p>
               {sessions.length === 0 && (
-                <p className="text-xs text-slate-300 mt-2">Nu ai rezervări încă</p>
+                <p className="text-xs text-slate-300 mt-2">Nu ai nicio rezervare încă</p>
               )}
             </div>
           )}
