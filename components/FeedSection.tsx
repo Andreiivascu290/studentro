@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import ListingCard from './ListingCard'
 import HeartButton from './HeartButton'
@@ -24,12 +25,14 @@ export default function FeedSection({
   listings,
   badgeClass,
   favoriteIds,
+  href,
 }: {
   id: string
   title: string
   listings: Listing[]
   badgeClass: string
   favoriteIds: string[]
+  href?: string
 }) {
   const [expanded, setExpanded] = useState(false)
   const favSet = new Set(favoriteIds)
@@ -38,7 +41,13 @@ export default function FeedSection({
   return (
     <section id={id} className="scroll-mt-24">
       <div className="flex items-center gap-2.5 mb-4">
-        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{title}</h2>
+        {href ? (
+          <Link href={href} className="text-lg font-bold text-slate-800 hover:text-blue-600 transition-colors">
+            {title}
+          </Link>
+        ) : (
+          <h2 className="text-lg font-bold text-slate-800">{title}</h2>
+        )}
         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${badgeClass}`}>
           {listings.length}
         </span>
