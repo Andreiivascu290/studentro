@@ -2,15 +2,26 @@
 
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useRef, useState, useEffect } from 'react'
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [linkExpiredError, setLinkExpiredError] = useState(false)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const isExpiredFromQuery = searchParams.get('error') === 'link_expirat'
+    const isExpiredFromHash = typeof window !== 'undefined' &&
+      (window.location.hash.includes('otp_expired') || window.location.hash.includes('access_denied'))
+    if (isExpiredFromQuery || isExpiredFromHash) {
+      setLinkExpiredError(true)
+    }
+  }, [searchParams])
   const [showPassword, setShowPassword] = useState(false)
   const [emailUnconfirmed, setEmailUnconfirmed] = useState(false)
   const [resending, setResending] = useState(false)
@@ -99,6 +110,19 @@ export default function LoginPage() {
           <h1 className="text-xl font-bold text-white mb-1">Bine ai revenit</h1>
           <p className="text-sm text-blue-300/80 mb-6">Intră în contul tău StudentRO</p>
 
+          {linkExpiredError && (
+            <div className="bg-amber-500/10 border border-amber-400/25 rounded-xl px-3.5 py-3.5 mb-4 space-y-1.5">
+              <p className="text-sm text-amber-300 font-medium">Link-ul de resetare a expirat.</p>
+              <p className="text-xs text-amber-300/70">Link-urile de resetare sunt valabile 1 oră. Solicită unul nou.</p>
+              <Link
+                href="/auth/forgot-password"
+                className="inline-block text-xs font-medium text-amber-300 underline underline-offset-2 hover:text-white transition-colors"
+              >
+                Solicită un link nou →
+              </Link>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-blue-200 mb-1.5">Email</label>
@@ -113,7 +137,12 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-blue-200 mb-1.5">Parolă</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-sm font-medium text-blue-200">Parolă</label>
+                <Link href="/auth/forgot-password" className="text-xs text-blue-400 hover:text-white transition-colors">
+                  Ai uitat parola?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}

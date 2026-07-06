@@ -1,6 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import MessagesBell from './MessagesBell'
+import NotificationBell from './NotificationBell'
 import ProfileDropdown from './ProfileDropdown'
+import ThemeToggle from './ThemeToggle'
 
 export default async function Navbar() {
   const supabase = await createClient()
@@ -19,9 +22,9 @@ export default async function Navbar() {
   const firstName = profile?.full_name?.split(' ')[0] ?? ''
 
   return (
-    <nav className="bg-blue-50/80 backdrop-blur-md border-b border-blue-100 sticky top-0 z-10">
+    <nav className="bg-blue-50/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-blue-100 dark:border-slate-800 sticky top-0 z-10">
       <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
-        <Link href={user ? '/feed' : '/'} className="text-lg font-black text-slate-900 tracking-tight">
+        <Link href={user ? '/feed' : '/'} className="text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight">
           Student<span className="text-blue-500">RO</span>
         </Link>
 
@@ -31,12 +34,21 @@ export default async function Navbar() {
             <Link
               href="/favorites"
               aria-label="Favorite"
-              className="p-2 rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 transition-all"
+              className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-slate-800 transition-all"
             >
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
               </svg>
             </Link>
+
+            {/* Mesaje */}
+            <MessagesBell userId={user.id} />
+
+            {/* Notificări */}
+            <NotificationBell userId={user.id} />
+
+            {/* Dark mode toggle */}
+            <ThemeToggle />
 
             {/* Anunț nou */}
             <Link
@@ -54,9 +66,12 @@ export default async function Navbar() {
             />
           </div>
         ) : (
-          <Link href="/auth/login" className="text-sm font-medium text-blue-500 hover:text-blue-600 transition-colors">
-            Intră în cont
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/auth/login" className="text-sm font-medium text-blue-500 hover:text-blue-600 transition-colors">
+              Intră în cont
+            </Link>
+          </div>
         )}
       </div>
     </nav>

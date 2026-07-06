@@ -1,5 +1,6 @@
 'use client'
 
+import ReviewModal from './ReviewModal'
 import { useState } from 'react'
 
 const MONTHS_RO = ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie']
@@ -42,11 +43,26 @@ function fmtTime(isoStr: string) {
   return new Date(isoStr).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
 }
 
-export default function CalendarClient({ sessions, userId }: { sessions: Session[]; userId: string }) {
+type ReviewModal = { sessionId: string; revieweeId: string; revieweeName: string }
+
+export default function CalendarClient({
+  sessions,
+  userId,
+  reviewableIds = [],
+}: {
+  sessions: Session[]
+  userId: string
+  reviewableIds?: string[]
+}) {
   const today = new Date()
   const [viewYear, setViewYear] = useState(today.getFullYear())
   const [viewMonth, setViewMonth] = useState(today.getMonth())
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
+  const [reviewModal, setReviewModal] = useState<ReviewModal | null>(null)
+  const [doneReviewIds, setDoneReviewIds] = useState<Set<string>>(new Set())
+
+  const canReview = (sessionId: string) =>
+    reviewableIds.includes(sessionId) && !doneReviewIds.has(sessionId)
 
   const days = buildCalendarDays(viewYear, viewMonth)
 
@@ -79,6 +95,7 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
   }
 
   return (
+    <>
     <main className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-800">Calendar</h1>
@@ -202,17 +219,14 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
                   selectedSessions.map(s => {
                     const type = s.listing?.type ?? 'tutoring'
                     const cfg = TYPE_CONFIG[type] ?? TYPE_CONFIG.tutoring
-                    const otherPerson = userId === s.tutor_id
-                      ? s.student?.full_name
-                      : s.tutor?.full_name
+                    const isTutor = userId === s.tutor_id
+                    const otherPerson = isTutor ? s.student?.full_name : s.tutor?.full_name
+                    const otherPersonId = isTutor ? s.student_id : s.tutor_id
                     const time = fmtTime(s.scheduled_at)
 
                     return (
-                      <a key={s.id} href={`/listing/${s.listing?.id}`}
-                        className="block border border-slate-100 rounded-xl p-3.5 hover:border-slate-200 hover:bg-slate-50 transition-all group">
-
-                        {/* Linie colorată stânga */}
-                        <div className="flex gap-3">
+                      <div key={s.id} className="border border-slate-100 rounded-xl p-3.5 hover:border-slate-200 transition-all group">
+                        <a href={`/listing/${s.listing?.id}`} className="flex gap-3">
                           <div
                             className="w-1 rounded-full flex-shrink-0"
                             style={{
@@ -237,8 +251,24 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
                               <p className="text-xs text-slate-400 mt-1">cu {otherPerson}</p>
                             )}
                           </div>
-                        </div>
-                      </a>
+                        </a>
+
+                        {canReview(s.id) && (
+                          <button
+                            onClick={() => setReviewModal({
+                              sessionId: s.id,
+                              revieweeId: otherPersonId,
+                              revieweeName: otherPerson ?? '',
+                            })}
+                            className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-xs font-medium text-amber-700 hover:bg-amber-100 transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 text-amber-400">
+                              <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
+                            </svg>
+                            Lasă un review
+                          </button>
+                        )}
+                      </div>
                     )
                   })
                 ) : (
@@ -262,5 +292,19 @@ export default function CalendarClient({ sessions, userId }: { sessions: Session
         </div>
       </div>
     </main>
+
+    {reviewModal && (
+      <ReviewModal
+        sessionId={reviewModal.sessionId}
+        revieweeId={reviewModal.revieweeId}
+        revieweeName={reviewModal.revieweeName}
+        onClose={() => setReviewModal(null)}
+        onDone={() => {
+          setDoneReviewIds(prev => new Set([...prev, reviewModal.sessionId]))
+          setReviewModal(null)
+        }}
+      />
+    )}
+  </>
   )
 }

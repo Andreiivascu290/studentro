@@ -24,7 +24,7 @@ export default function HeartButton({ listingId, isFavorited }: {
       onClick={handleClick}
       disabled={isPending}
       aria-label={favorited ? 'Elimină din favorite' : 'Adaugă la favorite'}
-      className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-white/90 backdrop-blur-sm hover:scale-110 active:scale-95 transition-all shadow-sm"
+      className="absolute top-3 right-3 z-[1] p-1.5 rounded-full bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm hover:scale-110 active:scale-95 transition-all shadow-sm"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

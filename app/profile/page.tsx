@@ -1,6 +1,7 @@
-import ListingCard from '@/components/ListingCard'
 import HeartButton from '@/components/HeartButton'
+import ListingCard from '@/components/ListingCard'
 import Navbar from '@/components/Navbar'
+import StarDisplay from '@/components/StarDisplay'
 import { BANNER_COLORS } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
@@ -40,7 +41,7 @@ export default async function ProfilePage() {
     ? { backgroundImage: `url(${profile.banner_url})`, backgroundSize: 'cover', backgroundPosition: 'center' }
     : { background: BANNER_COLORS[profile?.banner_color ?? 'blue'] ?? BANNER_COLORS.blue }
 
-  const [{ data: listings }, { data: favRows }] = await Promise.all([
+  const [{ data: listings }, { data: favRows }, { data: reviewsData }] = await Promise.all([
     supabase
       .from('listings')
       .select(`*, author:profiles!author_id(full_name), faculty:faculties!faculty_id(name)`)
@@ -51,7 +52,18 @@ export default async function ProfilePage() {
       .from('favorites')
       .select('listing_id')
       .eq('user_id', user.id),
+    supabase
+      .from('reviews')
+      .select('rating, comment, created_at, reviewer:profiles!reviewer_id(full_name, avatar_url)')
+      .eq('reviewee_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(20),
   ])
+
+  const reviews = reviewsData ?? []
+  const avgRating = reviews.length
+    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+    : null
 
   const favoriteIds = favRows?.map(r => r.listing_id) ?? []
   const listingCount = listings?.length ?? 0
@@ -65,7 +77,7 @@ export default async function ProfilePage() {
       <main className="max-w-3xl mx-auto px-4 py-8 space-y-5">
 
         {/* Card profil */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
+        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm">
 
           {/* Banner */}
           <div className="h-24" style={bannerStyle} />
@@ -89,7 +101,7 @@ export default async function ProfilePage() {
 
             {/* Nume + badge */}
             <div className="flex items-center gap-2 mb-1">
-              <h1 className="text-2xl font-bold text-slate-800">{profile.full_name}</h1>
+              <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{profile.full_name}</h1>
               {profile.verification_type !== 'none' && (
                 <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
                   {profile.verification_type === 'student' ? 'Student verificat' : 'Absolvent'}
@@ -105,17 +117,30 @@ export default async function ProfilePage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-3 mb-5">
+            <div className="grid grid-cols-4 gap-3 mb-5">
               {[
                 { value: listingCount, label: 'Anunțuri' },
                 { value: profile.contribution_score, label: 'Puncte' },
                 { value: profile.institution?.city ?? '—', label: 'Oraș' },
               ].map(stat => (
-                <div key={stat.label} className="bg-slate-50/80 rounded-xl px-4 py-3 text-center border border-slate-100">
-                  <div className="text-xl font-bold text-slate-800">{stat.value}</div>
-                  <div className="text-xs text-slate-400 mt-0.5">{stat.label}</div>
+                <div key={stat.label} className="bg-slate-50/80 dark:bg-slate-800/80 rounded-xl px-4 py-3 text-center border border-slate-100 dark:border-slate-700">
+                  <div className="text-xl font-bold text-slate-800 dark:text-slate-100">{stat.value}</div>
+                  <div className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{stat.label}</div>
                 </div>
               ))}
+              <div className="bg-slate-50/80 dark:bg-slate-800/80 rounded-xl px-4 py-3 text-center border border-slate-100 dark:border-slate-700">
+                {avgRating !== null ? (
+                  <>
+                    <div className="text-xl font-bold text-amber-500">{avgRating.toFixed(1)}</div>
+                    <div className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{reviews.length} review{reviews.length !== 1 ? 'uri' : ''}</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-xl font-bold text-slate-300">—</div>
+                    <div className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Reviews</div>
+                  </>
+                )}
+              </div>
             </div>
 
             {/* Info academic */}
@@ -142,7 +167,7 @@ export default async function ProfilePage() {
         {/* Anunțuri */}
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-slate-800">
+            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
               Anunțurile mele
               <span className="ml-2 text-sm font-normal text-slate-400">({listingCount})</span>
             </h2>
@@ -177,6 +202,54 @@ export default async function ProfilePage() {
           )}
         </div>
 
+        {/* Reviews primite */}
+        {reviews.length > 0 && (
+          <div>
+            <div className="flex items-center gap-3 mb-4">
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Reviews primite</h2>
+              {avgRating !== null && (
+                <div className="flex items-center gap-1.5">
+                  <StarDisplay rating={avgRating} size="sm" />
+                  <span className="text-sm font-semibold text-amber-500">{avgRating.toFixed(1)}</span>
+                  <span className="text-sm text-slate-400 dark:text-slate-500">({reviews.length})</span>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              {reviews.map((r: any, i: number) => (
+                <div key={i} className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-4">
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-full overflow-hidden ring-1 ring-slate-100 flex-shrink-0">
+                        {r.reviewer?.avatar_url ? (
+                          <img src={r.reviewer.avatar_url} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-blue-600 flex items-center justify-center">
+                            <span className="text-white text-[10px] font-bold">
+                              {r.reviewer?.full_name?.split(' ').slice(0, 2).map((n: string) => n[0]).join('').toUpperCase() ?? '?'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-tight">{r.reviewer?.full_name ?? 'Anonim'}</p>
+                        <StarDisplay rating={r.rating} size="sm" />
+                      </div>
+                    </div>
+                    <span className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
+                      {new Date(r.created_at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </span>
+                  </div>
+                  {r.comment && (
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{r.comment}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
       </main>
     </>
   )
@@ -186,8 +259,8 @@ function InfoRow({ icon, label, value }: { icon: string; label: string; value: s
   return (
     <div className="flex items-center gap-3">
       <span className="text-base w-5 text-center">{icon}</span>
-      <span className="text-xs text-slate-400 w-20 shrink-0">{label}</span>
-      <span className="text-sm text-slate-700 font-medium">{value}</span>
+      <span className="text-xs text-slate-400 dark:text-slate-500 w-20 shrink-0">{label}</span>
+      <span className="text-sm text-slate-700 dark:text-slate-300 font-medium">{value}</span>
     </div>
   )
 }

@@ -32,10 +32,27 @@ export default async function CalendarPage() {
     student: { full_name: profileMap.get(s.student_id) ?? '' },
   }))
 
+  // Sesiunile trecute + confirmate pe care utilizatorul le poate recenza
+  const now = new Date()
+  const pastConfirmedIds = (sessionsRaw ?? [])
+    .filter(s => s.status === 'confirmed' && new Date(s.scheduled_at) < now)
+    .map(s => s.id)
+
+  const { data: alreadyReviewed } = pastConfirmedIds.length > 0
+    ? await supabase
+        .from('reviews')
+        .select('session_id')
+        .eq('reviewer_id', user.id)
+        .in('session_id', pastConfirmedIds)
+    : { data: [] as { session_id: string }[] }
+
+  const reviewedSet = new Set((alreadyReviewed ?? []).map(r => r.session_id))
+  const reviewableIds = pastConfirmedIds.filter(id => !reviewedSet.has(id))
+
   return (
     <>
       <Navbar />
-      <CalendarClient sessions={sessions as any} userId={user.id} />
+      <CalendarClient sessions={sessions as any} userId={user.id} reviewableIds={reviewableIds} />
     </>
   )
 }

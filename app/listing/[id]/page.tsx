@@ -1,5 +1,7 @@
-import TimeslotList from '@/components/TimeslotList'
+import ContactButton from '@/components/ContactButton'
 import Navbar from '@/components/Navbar'
+import StarDisplay from '@/components/StarDisplay'
+import TimeslotList from '@/components/TimeslotList'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 
@@ -50,6 +52,19 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     timeslots = data ?? []
   }
 
+  // Rating autor
+  const { data: authorReviewsData } = authorId
+    ? await supabase
+        .from('reviews')
+        .select('rating')
+        .eq('reviewee_id', authorId)
+    : { data: null }
+
+  const authorReviews = authorReviewsData ?? []
+  const authorAvgRating = authorReviews.length
+    ? authorReviews.reduce((sum: number, r: any) => sum + r.rating, 0) / authorReviews.length
+    : null
+
   return (
     <>
       <Navbar />
@@ -57,29 +72,50 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         <div className={`flex gap-6 ${hasTimeslots ? 'items-start' : ''}`}>
 
           {/* Detalii anunț */}
-          <div className="flex-1 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm p-6">
+          <div className="flex-1 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
               <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${TYPE_COLORS[type]}`}>
                 {TYPE_LABELS[type]}
               </span>
-              <span className="text-lg font-bold text-slate-800">
+              <span className="text-lg font-bold text-slate-800 dark:text-slate-100">
                 {listing.price === null || listing.price === 0 ? 'Gratuit' : `${listing.price} RON / oră`}
               </span>
             </div>
 
-            <h1 className="text-2xl font-bold text-slate-900 mb-3">{listing.title}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-3">{listing.title}</h1>
 
-            <p className="text-slate-600 whitespace-pre-wrap mb-6">{listing.description}</p>
+            <p className="text-slate-600 dark:text-slate-300 whitespace-pre-wrap mb-6">{listing.description}</p>
 
-            <div className="border-t border-slate-100 pt-4 flex items-center justify-between text-sm text-slate-500">
-              <div>
-                <span className="font-medium text-slate-700">{authorName}</span>
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-4 flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <a href={`/profile/${authorId}`} className="font-medium text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                    {authorName}
+                  </a>
+                  {authorAvgRating !== null && (
+                    <a href={`/profile/${authorId}#reviews`} className="flex items-center gap-1 hover:opacity-80 transition-opacity">
+                      <StarDisplay rating={authorAvgRating} size="sm" />
+                      <span className="text-xs text-slate-500">{authorAvgRating.toFixed(1)} ({authorReviews.length})</span>
+                    </a>
+                  )}
+                </div>
+
                 {(listing as any).faculties && (
-                  <span> · {(listing as any).faculties.name.replace('Facultatea de ', '').replace('Facultatea ', '')}</span>
+                  <span className="text-xs">{(listing as any).faculties.name.replace('Facultatea de ', '').replace('Facultatea ', '')}</span>
                 )}
               </div>
               <span>{date}</span>
             </div>
+
+            {!isOwnListing && authorId && (
+              <div className="mt-4">
+                <ContactButton
+                  authorId={authorId}
+                  listingId={id}
+                  isLoggedIn={!!user}
+                />
+              </div>
+            )}
           </div>
 
           {/* Panou timeslots — meditații și grupuri de studiu */}
