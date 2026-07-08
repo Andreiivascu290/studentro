@@ -1,8 +1,10 @@
 'use client'
 
 import { deleteListing, updateListing } from '@/app/actions/listing'
+import { addTimeslotsToListing, deleteTimeslot } from '@/app/actions/timeslots'
+import TimeslotPicker, { type SlotInput } from '@/components/TimeslotPicker'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 
 type Specialization = { id: string; name: string; level: string }
 type Faculty = { id: string; name: string; specializations: Specialization[] }
@@ -13,21 +15,39 @@ const LEVEL_LABELS: Record<string, string> = {
   phd: 'Doctorat',
 }
 
+type ExistingTimeslot = {
+  id: string
+  starts_at: string
+  ends_at: string
+  max_participants: number
+  bookings_count: number
+}
+
 type Props = {
   listing: {
     id: string
     title: string
     description: string | null
     price: number | null
+    type: string
   }
   faculties: Faculty[]
   currentFacultyIds: string[]
   currentSpecializationIds: string[]
+  existingTimeslots: ExistingTimeslot[]
 }
 
 const shortName = (name: string) => name.replace('Facultatea de ', '').replace('Facultatea ', '')
 
-export default function EditListingForm({ listing, faculties, currentFacultyIds, currentSpecializationIds }: Props) {
+const MONTHS_RO = ['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec']
+const WEEKDAYS = ['Dum','Lun','Mar','Mie','Joi','Vin','Sâm']
+
+function fmtSlot(isoStr: string) {
+  const d = new Date(isoStr)
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS_RO[d.getMonth()]} · ${d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}`
+}
+
+export default function EditListingForm({ listing, faculties, currentFacultyIds, currentSpecializationIds, existingTimeslots }: Props) {
   const [title, setTitle] = useState(listing.title)
   const [description, setDescription] = useState(listing.description ?? '')
   const [isFree, setIsFree] = useState(listing.price === null || listing.price === 0)
@@ -45,6 +65,40 @@ export default function EditListingForm({ listing, faculties, currentFacultyIds,
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const [savedTimeslots, setSavedTimeslots] = useState<ExistingTimeslot[]>(existingTimeslots)
+  const [newSlots, setNewSlots] = useState<SlotInput[]>([])
+  const [slotPending, startSlotTransition] = useTransition()
+  const [slotError, setSlotError] = useState('')
+
+  const needsTimeslots = listing.type === 'tutoring' || listing.type === 'study_group'
+
+  async function handleAddSlots() {
+    if (newSlots.length === 0) return
+    setSlotError('')
+    startSlotTransition(async () => {
+      const result = await addTimeslotsToListing(listing.id, newSlots.map(s => ({
+        starts_at: new Date(`${s.date}T${s.startTime}:00`).toISOString(),
+        ends_at: new Date(`${s.date}T${s.endTime}:00`).toISOString(),
+        max_participants: s.maxParticipants,
+      })))
+      if (result.error) { setSlotError('Eroare la salvarea intervalelor.'); return }
+      setNewSlots([])
+    })
+  }
+
+  async function handleDeleteSlot(slotId: string) {
+    setSlotError('')
+    startSlotTransition(async () => {
+      const result = await deleteTimeslot(slotId)
+      if (result.error === 'has_bookings') {
+        setSlotError('Nu poți șterge un interval care are rezervări active.')
+        return
+      }
+      if (result.error) { setSlotError('Eroare la ștergerea intervalului.'); return }
+      setSavedTimeslots(prev => prev.filter(s => s.id !== slotId))
+    })
+  }
 
   const visibleSpecializations = faculties
     .filter(f => selectedFaculties.has(f.id))
@@ -254,6 +308,48 @@ export default function EditListingForm({ listing, faculties, currentFacultyIds,
               )}
             </>
           )}
+        </div>
+      )}
+
+      {/* Timeslot management */}
+      {needsTimeslots && (
+        <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
+          <p className="text-sm font-medium text-gray-700">Intervale orare</p>
+
+          {savedTimeslots.length > 0 && (
+            <div className="space-y-2">
+              {savedTimeslots.map(slot => (
+                <div key={slot.id} className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+                  <div>
+                    <span className="text-sm font-medium text-slate-700">{fmtSlot(slot.starts_at)}</span>
+                    <span className="text-sm text-slate-500 ml-2">– {new Date(slot.ends_at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span className="text-xs text-slate-400 ml-2">{slot.bookings_count}/{slot.max_participants} rez.</span>
+                  </div>
+                  {slot.bookings_count === 0 && (
+                    <button type="button" onClick={() => handleDeleteSlot(slot.id)} disabled={slotPending}
+                      className="text-slate-300 hover:text-red-400 transition-colors text-xl leading-none ml-2">
+                      ×
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <TimeslotPicker
+            slots={newSlots}
+            onChange={setNewSlots}
+            isStudyGroup={listing.type === 'study_group'}
+          />
+
+          {newSlots.length > 0 && (
+            <button type="button" onClick={handleAddSlots} disabled={slotPending}
+              className="w-full bg-blue-500 hover:bg-blue-400 disabled:opacity-40 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
+              {slotPending ? 'Se salvează...' : `Salvează ${newSlots.length} interval${newSlots.length === 1 ? '' : 'e'} noi`}
+            </button>
+          )}
+
+          {slotError && <p className="text-xs text-red-500">{slotError}</p>}
         </div>
       )}
 

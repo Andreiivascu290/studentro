@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "moduleResolution": "node",
+    "noEmit": false,
+    "paths": {
+      "next/link": ["./.ds-sync/mocks/next-link.tsx"],
+      "next/navigation": ["./.ds-sync/mocks/next-navigation.ts"],
+      "@/app/actions/favorites": ["./.ds-sync/mocks/actions-favorites.ts"],
+      "@/app/actions/timeslots": ["./.ds-sync/mocks/actions-timeslots.ts"],
+      "@/app/actions/auth": ["./.ds-sync/mocks/actions-auth.ts"],
+      "@/lib/supabase/client": ["./.ds-sync/mocks/supabase-client.ts"],
+      "@/*": ["./*"]
+    }
+  },
+  "exclude": ["node_modules", ".next", ".ds-sync/node_modules"]
+}

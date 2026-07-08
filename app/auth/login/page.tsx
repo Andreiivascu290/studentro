@@ -2,33 +2,78 @@
 
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useRef, useState, useEffect } from 'react'
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [linkExpiredError, setLinkExpiredError] = useState(false)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const isExpiredFromQuery = searchParams.get('error') === 'link_expirat'
+    const isExpiredFromHash = typeof window !== 'undefined' &&
+      (window.location.hash.includes('otp_expired') || window.location.hash.includes('access_denied'))
+    if (isExpiredFromQuery || isExpiredFromHash) {
+      setLinkExpiredError(true)
+    }
+  }, [searchParams])
   const [showPassword, setShowPassword] = useState(false)
+  const [emailUnconfirmed, setEmailUnconfirmed] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resent, setResent] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  function startCooldown() {
+    setCooldown(60)
+    timerRef.current = setInterval(() => {
+      setCooldown(prev => {
+        if (prev <= 1) { clearInterval(timerRef.current!); return 0 }
+        return prev - 1
+      })
+    }, 1000)
+  }
 
   async function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault()
     setError('')
+    setEmailUnconfirmed(false)
     setLoading(true)
 
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setError('Email sau parolă incorectă.')
+      if (error.message?.toLowerCase().includes('email not confirmed')) {
+        setEmailUnconfirmed(true)
+      } else {
+        setError('Email sau parolă incorectă.')
+      }
       setLoading(false)
       return
     }
 
     router.push('/feed')
     router.refresh()
+  }
+
+  async function handleResend() {
+    if (cooldown > 0 || !email) return
+    setResending(true)
+    setResent(false)
+    const supabase = createClient()
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding` },
+    })
+    setResending(false)
+    if (!error) { setResent(true); startCooldown() }
   }
 
   return (
@@ -65,6 +110,19 @@ export default function LoginPage() {
           <h1 className="text-xl font-bold text-white mb-1">Bine ai revenit</h1>
           <p className="text-sm text-blue-300/80 mb-6">Intră în contul tău StudentRO</p>
 
+          {linkExpiredError && (
+            <div className="bg-amber-500/10 border border-amber-400/25 rounded-xl px-3.5 py-3.5 mb-4 space-y-1.5">
+              <p className="text-sm text-amber-300 font-medium">Link-ul de resetare a expirat.</p>
+              <p className="text-xs text-amber-300/70">Link-urile de resetare sunt valabile 1 oră. Solicită unul nou.</p>
+              <Link
+                href="/auth/forgot-password"
+                className="inline-block text-xs font-medium text-amber-300 underline underline-offset-2 hover:text-white transition-colors"
+              >
+                Solicită un link nou →
+              </Link>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-blue-200 mb-1.5">Email</label>
@@ -79,7 +137,12 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-blue-200 mb-1.5">Parolă</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-sm font-medium text-blue-200">Parolă</label>
+                <Link href="/auth/forgot-password" className="text-xs text-blue-400 hover:text-white transition-colors">
+                  Ai uitat parola?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -113,6 +176,26 @@ export default function LoginPage() {
               <p className="text-sm text-red-300 bg-red-500/15 border border-red-400/25 rounded-xl px-3.5 py-2.5">
                 {error}
               </p>
+            )}
+
+            {emailUnconfirmed && (
+              <div className="bg-amber-500/10 border border-amber-400/25 rounded-xl px-3.5 py-3.5 space-y-2.5">
+                <p className="text-sm text-amber-300 font-medium">Emailul nu a fost confirmat încă.</p>
+                <p className="text-xs text-amber-300/70">
+                  Verifică inbox-ul pentru emailul de activare. Dacă nu l-ai primit, îl poți retrimite.
+                </p>
+                {resent && (
+                  <p className="text-xs text-green-400 font-medium">✓ Email retrimis! Verifică inbox-ul.</p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={resending || cooldown > 0}
+                  className="w-full py-2 rounded-lg border border-amber-400/30 text-sm font-medium text-amber-300 hover:bg-amber-400/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {resending ? 'Se trimite...' : cooldown > 0 ? `Retrimite (${cooldown}s)` : 'Retrimite emailul de confirmare'}
+                </button>
+              </div>
             )}
 
             <button

@@ -26,14 +26,26 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     .eq('id', user.id)
     .single()
 
-  const { data: faculties } = await supabase
-    .from('faculties')
-    .select('id, name, specializations(id, name, level)')
-    .eq('institution_id', profile?.institution_id ?? '')
-    .order('name')
+  const [{ data: faculties }, { data: timeslotsRaw }] = await Promise.all([
+    supabase
+      .from('faculties')
+      .select('id, name, specializations(id, name, level)')
+      .eq('institution_id', profile?.institution_id ?? '')
+      .order('name'),
+    (listing.type === 'tutoring' || listing.type === 'study_group')
+      ? supabase.rpc('get_timeslots_for_listing', { p_listing_id: id })
+      : Promise.resolve({ data: [] }),
+  ])
 
   const currentFacultyIds = (listing.listing_faculties as { faculty_id: string }[]).map(lf => lf.faculty_id)
   const currentSpecializationIds = (listing.listing_specializations as { specialization_id: string }[]).map(ls => ls.specialization_id)
+  const existingTimeslots = (timeslotsRaw ?? []).map((t: any) => ({
+    id: t.id,
+    starts_at: t.starts_at,
+    ends_at: t.ends_at,
+    max_participants: t.max_participants,
+    bookings_count: Number(t.bookings_count),
+  }))
 
   return (
     <>
@@ -45,6 +57,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
           faculties={faculties ?? []}
           currentFacultyIds={currentFacultyIds}
           currentSpecializationIds={currentSpecializationIds}
+          existingTimeslots={existingTimeslots}
         />
       </main>
     </>

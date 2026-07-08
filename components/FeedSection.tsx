@@ -12,6 +12,7 @@ type Listing = {
   description: string | null
   price: number | null
   author: { full_name: string }
+  author_id?: string
   faculty: { name: string } | null
   created_at: string
 }
@@ -53,7 +54,7 @@ export default function FeedSection({
       </div>
 
       {listings.length === 0 ? (
-        <div className="text-center py-10 rounded-2xl border border-dashed border-slate-200 text-slate-400">
+        <div className="text-center py-10 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500">
           <p className="text-sm">Niciun anunț în această categorie momentan</p>
         </div>
       ) : (
@@ -70,7 +71,7 @@ export default function FeedSection({
           {listings.length > INITIAL_VISIBLE && (
             <button
               onClick={() => setExpanded(v => !v)}
-              className="mt-4 text-sm text-blue-500 hover:text-blue-600 font-medium transition-colors"
+              className="mt-4 text-sm text-blue-500 hover:text-blue-400 dark:text-blue-400 dark:hover:text-blue-300 font-medium transition-colors"
             >
               {expanded ? '↑ Restrânge' : `↓ Vezi toate (${listings.length})`}
             </button>

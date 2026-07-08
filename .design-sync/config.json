@@ -1,0 +1,25 @@
+{
+  "pkg": "studentro",
+  "globalName": "studentro",
+  "projectId": "6e738f09-67a5-4ee2-8926-96d06f299f77",
+  "shape": "package",
+  "srcDir": "components",
+  "tsconfig": "tsconfig.ds.json",
+  "cssEntry": ".ds-sync/tailwind-out.css",
+  "overrides": {
+    "FeedSection": { "cardMode": "column" }
+  },
+  "componentSrcMap": {
+    "Navbar": null,
+    "BookingPanel": null,
+    "ListingCard": "components/ListingCard.tsx",
+    "HeartButton": "components/HeartButton.tsx",
+    "FeedSection": "components/FeedSection.tsx",
+    "SearchPanel": "components/SearchPanel.tsx",
+    "TimeslotPicker": "components/TimeslotPicker.tsx",
+    "TimeslotList": "components/TimeslotList.tsx",
+    "CalendarClient": "components/CalendarClient.tsx",
+    "NotificationBell": "components/NotificationBell.tsx",
+    "ProfileDropdown": "components/ProfileDropdown.tsx"
+  }
+}

@@ -1,8 +1,44 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f172a;
+
+  /* ListingCard inline style tokens */
+  --card-bg: #ffffff;
+  --card-shadow: 0 1px 2px rgba(15,23,42,.04), 0 12px 24px -10px rgba(15,23,42,.16);
+  --card-shadow-hover: 0 1px 2px rgba(15,23,42,.06), 0 20px 32px -10px rgba(59,130,246,.18);
+  --card-title: #0f172a;
+  --card-desc: #64748b;
+  --card-author: #334155;
+  --card-author-link: #3b82f6;
+  --card-faculty: #94a3b8;
+  --card-divider: #f1f5f9;
+  --card-price-free-bg: oklch(95% 0.03 155);
+  --card-price-free-fg: oklch(40% 0.13 155);
+  --card-price-paid-bg: oklch(95% 0.03 260);
+  --card-price-paid-fg: oklch(40% 0.13 260);
+}
+
+.dark {
+  --background: #0f172a;
+  --foreground: #f1f5f9;
+
+  --card-bg: #1e293b;
+  --card-shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 24px -10px rgba(0,0,0,.4);
+  --card-shadow-hover: 0 1px 2px rgba(0,0,0,.4), 0 20px 32px -10px rgba(59,130,246,.15);
+  --card-title: #f1f5f9;
+  --card-desc: #94a3b8;
+  --card-author: #cbd5e1;
+  --card-author-link: #60a5fa;
+  --card-faculty: #64748b;
+  --card-divider: #2d3f55;
+  --card-price-free-bg: oklch(22% 0.04 155);
+  --card-price-free-fg: oklch(72% 0.12 155);
+  --card-price-paid-bg: oklch(22% 0.04 260);
+  --card-price-paid-fg: oklch(72% 0.12 260);
 }
 
 @theme inline {
@@ -10,13 +46,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {

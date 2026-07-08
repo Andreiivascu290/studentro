@@ -1,6 +1,7 @@
 'use client'
 
 import { createListing } from '@/app/actions/listing'
+import TimeslotPicker, { type SlotInput } from '@/components/TimeslotPicker'
 import { useState } from 'react'
 
 type ListingType = 'material' | 'tutoring' | 'study_group' | 'project'
@@ -43,8 +44,12 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
   const [selectedSpecializations, setSelectedSpecializations] = useState<Set<string>>(new Set())
   const [specializationSearch, setSpecializationSearch] = useState('')
 
+  const [timeslots, setTimeslots] = useState<SlotInput[]>([])
+
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const needsTimeslots = type === 'tutoring' || type === 'study_group'
 
   const visibleSpecializations = faculties
     .filter(f => selectedFaculties.has(f.id))
@@ -110,6 +115,11 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
       facultyIds: Array.from(selectedFaculties),
       targetAllSpecializations: !specsUnlocked || targetAllSpecializations,
       specializationIds: Array.from(selectedSpecializations),
+      timeslots: needsTimeslots ? timeslots.map(s => ({
+        starts_at: new Date(`${s.date}T${s.startTime}:00`).toISOString(),
+        ends_at: new Date(`${s.date}T${s.endTime}:00`).toISOString(),
+        max_participants: s.maxParticipants,
+      })) : undefined,
     })
   }
 
@@ -268,6 +278,25 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
               )}
             </>
           )}
+        </div>
+      )}
+
+      {/* Intervale orare — doar pentru meditații și grupuri de studiu */}
+      {needsTimeslots && (
+        <div className="bg-white rounded-2xl border border-gray-200 p-5">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Intervale orare disponibile
+          </label>
+          <p className="text-xs text-gray-400 mb-4">
+            {type === 'tutoring'
+              ? 'Adaugă intervalele în care ești disponibil. Fiecare interval poate fi rezervat de un singur student.'
+              : 'Adaugă sesiunile grupului. Setează numărul maxim de participanți per sesiune.'}
+          </p>
+          <TimeslotPicker
+            slots={timeslots}
+            onChange={setTimeslots}
+            isStudyGroup={type === 'study_group'}
+          />
         </div>
       )}
 

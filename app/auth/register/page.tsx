@@ -2,15 +2,16 @@
 
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 export default function RegisterPage() {
+  const router = useRouter()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [success, setSuccess] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
   async function handleSubmit(e: { preventDefault(): void }) {
@@ -30,7 +31,7 @@ export default function RegisterPage() {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${location.origin}/auth/callback`,
+        emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding`,
       },
     })
 
@@ -42,7 +43,7 @@ export default function RegisterPage() {
       return
     }
 
-    setSuccess(true)
+    router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`)
   }
 
   const videoBackground = (
@@ -61,30 +62,6 @@ export default function RegisterPage() {
       <div className="absolute -bottom-48 -right-48 w-[600px] h-[600px] rounded-full bg-indigo-600 opacity-15 blur-[120px] pointer-events-none" />
     </>
   )
-
-  if (success) {
-    return (
-      <div className="min-h-screen relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950">
-        {videoBackground}
-        <div className="relative z-10 w-full max-w-sm mx-4">
-          <div className="text-center mb-8">
-            <p className="text-4xl font-black text-white tracking-tight">
-              Student<span className="text-blue-400">RO</span>
-            </p>
-          </div>
-          <div className="bg-white/10 backdrop-blur-2xl rounded-2xl border border-white/15 shadow-2xl p-8 text-center">
-            <div className="text-4xl mb-4">📬</div>
-            <h2 className="text-xl font-bold text-white mb-2">Verifică emailul</h2>
-            <p className="text-sm text-blue-300/80">
-              Am trimis un link de confirmare la{' '}
-              <strong className="text-white">{email}</strong>.{' '}
-              Accesează-l pentru a-ți activa contul.
-            </p>
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="min-h-screen relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950">

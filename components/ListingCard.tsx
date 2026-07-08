@@ -1,20 +1,17 @@
+'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 type ListingType = 'material' | 'tutoring' | 'study_group' | 'project'
 
-const TYPE_LABELS: Record<ListingType, string> = {
-  material: 'Material',
-  tutoring: 'Meditații',
-  study_group: 'Grup de studiu',
-  project: 'Proiect',
-}
+type Category = { label: string; bg: string; fg: string; dot: string }
 
-const TYPE_COLORS: Record<ListingType, string> = {
-  material: 'bg-blue-100 text-blue-700',
-  tutoring: 'bg-green-100 text-green-700',
-  study_group: 'bg-purple-100 text-purple-700',
-  project: 'bg-orange-100 text-orange-700',
+const CATEGORIES: Record<ListingType, Category> = {
+  tutoring:    { label: 'Meditații',    bg: 'oklch(95% 0.025 155)', fg: 'oklch(40% 0.13 155)', dot: 'oklch(58% 0.15 155)' },
+  material:    { label: 'Material',     bg: 'oklch(95% 0.025 220)', fg: 'oklch(42% 0.13 220)', dot: 'oklch(58% 0.15 220)' },
+  study_group: { label: 'Grup de studiu', bg: 'oklch(95% 0.025 260)', fg: 'oklch(42% 0.13 260)', dot: 'oklch(58% 0.15 260)' },
+  project:     { label: 'Proiect',      bg: 'oklch(95% 0.025 60)',  fg: 'oklch(45% 0.13 60)',  dot: 'oklch(60% 0.15 60)'  },
 }
 
 type Props = {
@@ -24,40 +21,159 @@ type Props = {
   description: string | null
   price: number | null
   author: { full_name: string }
+  author_id?: string
   faculty: { name: string } | null
   created_at: string
 }
 
-function timeAgo(dateStr: string): string {
-  const diffMs = Date.now() - new Date(dateStr).getTime()
-  const diffMin = Math.floor(diffMs / 60000)
-  const diffHours = Math.floor(diffMs / 3600000)
-  const diffDays = Math.floor(diffMs / 86400000)
-  if (diffMin < 1) return 'Acum'
-  if (diffMin < 60) return `Acum ${diffMin} ${diffMin === 1 ? 'minut' : 'minute'}`
-  if (diffHours < 24) return `Acum ${diffHours} ${diffHours === 1 ? 'oră' : 'ore'}`
-  return `Acum ${diffDays} ${diffDays === 1 ? 'zi' : 'zile'}`
+function getInitials(name: string): string {
+  return name.split(' ').map(n => n[0] ?? '').join('').slice(0, 2).toUpperCase()
 }
 
-export default function ListingCard({ id, title, type, description, price, author, faculty, created_at }: Props) {
+function shortFaculty(name: string): string {
+  return name.replace('Facultatea de ', '').replace('Facultatea ', '')
+}
+
+export default function ListingCard({ id, title, type, description, price, author, author_id, faculty }: Props) {
+  const router = useRouter()
+  const cat = CATEGORIES[type]
+  const initials = getInitials(author.full_name)
+  const priceLabel = price === null || price === 0 ? 'Gratuit' : `${price} RON`
 
   return (
-    <Link href={`/listing/${id}`} className="block bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 p-5 pr-12 hover:border-blue-200 hover:shadow-md hover:shadow-blue-50 transition-all h-full">
-      {/* Badge — inima e pozitionata absolut deasupra, in top-right */}
-      <span className={`inline-block text-xs font-medium px-2.5 py-0.5 rounded-full mb-2 ${TYPE_COLORS[type]}`}>
-        {TYPE_LABELS[type]}
-      </span>
+    <Link
+      href={`/listing/${id}`}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        background: 'var(--card-bg)',
+        borderRadius: 20,
+        padding: 20,
+        boxShadow: 'var(--card-shadow)',
+        textDecoration: 'none',
+        height: '100%',
+        transition: 'box-shadow 0.15s, transform 0.15s',
+      }}
+      onMouseEnter={e => {
+        (e.currentTarget as HTMLElement).style.boxShadow = 'var(--card-shadow-hover)'
+        ;(e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'
+      }}
+      onMouseLeave={e => {
+        (e.currentTarget as HTMLElement).style.boxShadow = 'var(--card-shadow)'
+        ;(e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
+      }}
+    >
+      {/* Badge row */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '4px 10px 4px 8px',
+            borderRadius: 999,
+            fontSize: 12,
+            fontWeight: 600,
+            background: cat.bg,
+            color: cat.fg,
+          }}
+        >
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: cat.dot, flexShrink: 0 }} />
+          {cat.label}
+        </span>
+      </div>
 
-      <h3 className="font-semibold text-slate-800 mb-1 line-clamp-1">{title}</h3>
+      {/* Title + description */}
+      <div style={{ flex: 1 }}>
+        <h3
+          style={{
+            fontFamily: 'var(--font-sora), system-ui',
+            fontSize: 17,
+            fontWeight: 700,
+            color: 'var(--card-title)',
+            margin: '0 0 4px',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {title}
+        </h3>
+        {description && (
+          <p
+            style={{
+              color: 'var(--card-desc)',
+              fontSize: 13,
+              margin: 0,
+              lineHeight: 1.4,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {description}
+          </p>
+        )}
+      </div>
 
-      {description && (
-        <p className="text-sm text-slate-500 line-clamp-2 mb-3">{description}</p>
-      )}
-
-      <div className="flex items-center justify-between text-xs text-slate-400 mt-auto pt-2">
-        <span>{author.full_name}{faculty ? ` · ${faculty.name.replace('Facultatea de ', '').replace('Facultatea ', '')}` : ''}</span>
-<span className="font-semibold text-slate-600 whitespace-nowrap">
-          {price === null || price === 0 ? 'Gratuit' : `${price} RON`}
+      {/* Footer */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingTop: 12,
+          borderTop: '1px solid var(--card-divider)',
+        }}
+      >
+        <div
+          style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, cursor: author_id ? 'pointer' : 'default' }}
+          onClick={author_id ? (e) => { e.preventDefault(); e.stopPropagation(); router.push(`/profile/${author_id}`) } : undefined}
+        >
+          <div
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: '50%',
+              background: 'oklch(55% 0.16 255)',
+              color: '#fff',
+              fontSize: 11,
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            {initials}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: author_id ? 'var(--card-author-link)' : 'var(--card-author)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {author.full_name}
+            </div>
+            {faculty && (
+              <div style={{ fontSize: 12, color: 'var(--card-faculty)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {shortFaculty(faculty.name)}
+              </div>
+            )}
+          </div>
+        </div>
+        <span
+          style={{
+            padding: '5px 12px',
+            borderRadius: 999,
+            background: priceLabel === 'Gratuit' ? 'var(--card-price-free-bg)' : 'var(--card-price-paid-bg)',
+            color: priceLabel === 'Gratuit' ? 'var(--card-price-free-fg)' : 'var(--card-price-paid-fg)',
+            fontSize: 12,
+            fontWeight: 700,
+            flexShrink: 0,
+            marginLeft: 8,
+          }}
+        >
+          {priceLabel}
         </span>
       </div>
     </Link>
