@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import ContactButton from '@/components/ContactButton'
 import ListingCard from '@/components/ListingCard'
 import Navbar from '@/components/Navbar'
@@ -5,6 +6,13 @@ import StarDisplay from '@/components/StarDisplay'
 import { BANNER_COLORS } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const supabase = await createClient()
+  const { data } = await supabase.from('profiles').select('full_name').eq('id', id).single()
+  return { title: data?.full_name ?? 'Profil' }
+}
 
 const MODE_LABELS = {
   consumer: 'Caut',

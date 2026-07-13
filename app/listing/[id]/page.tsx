@@ -1,9 +1,17 @@
+import type { Metadata } from 'next'
 import ContactButton from '@/components/ContactButton'
 import Navbar from '@/components/Navbar'
 import StarDisplay from '@/components/StarDisplay'
 import TimeslotList from '@/components/TimeslotList'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const supabase = await createClient()
+  const { data } = await supabase.from('listings').select('title').eq('id', id).single()
+  return { title: data?.title ?? 'Anunț' }
+}
 
 const TYPE_LABELS = {
   material: 'Material',

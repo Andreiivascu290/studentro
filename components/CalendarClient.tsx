@@ -98,27 +98,27 @@ export default function CalendarClient({
     <>
     <main className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">Calendar</h1>
-        <p className="text-sm text-slate-400 mt-1">Sesiunile tale rezervate</p>
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Calendar</h1>
+        <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">Sesiunile tale rezervate</p>
       </div>
 
-      <div className="flex gap-5 items-start">
+      <div className="flex flex-col lg:flex-row gap-5 items-start">
 
         {/* Calendar grid */}
-        <div className="flex-1 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div className="flex-1 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
 
           {/* Header lună */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-            <div className="flex items-center gap-3">
-              <button onClick={prevMonth} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors">
+          <div className="flex items-center justify-between px-4 py-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <button onClick={prevMonth} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                   <path fillRule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clipRule="evenodd" />
                 </svg>
               </button>
-              <h2 className="text-lg font-bold text-slate-800 w-44 text-center">
+              <h2 className="text-base font-bold text-slate-800 dark:text-slate-100 text-center min-w-[130px]">
                 {MONTHS_RO[viewMonth]} {viewYear}
               </h2>
-              <button onClick={nextMonth} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors">
+              <button onClick={nextMonth} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                   <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" />
                 </svg>
@@ -126,16 +126,16 @@ export default function CalendarClient({
             </div>
             <button
               onClick={() => { setViewYear(today.getFullYear()); setViewMonth(today.getMonth()); setSelectedDay(null) }}
-              className="px-4 py-1.5 rounded-lg text-sm font-medium border border-blue-200 text-blue-500 hover:bg-blue-50 transition-colors"
+              className="px-3 py-1.5 rounded-lg text-sm font-medium border border-blue-200 text-blue-500 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors"
             >
               Azi
             </button>
           </div>
 
           {/* Zile săptămână */}
-          <div className="grid grid-cols-7 border-b border-slate-100">
+          <div className="grid grid-cols-7 border-b border-slate-100 dark:border-slate-800">
             {DAYS_RO.map(d => (
-              <div key={d} className="py-3 text-center text-xs font-semibold text-slate-400 uppercase tracking-wide">{d}</div>
+              <div key={d} className="py-2 text-center text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">{d}</div>
             ))}
           </div>
 
@@ -160,11 +160,11 @@ export default function CalendarClient({
                     setSelectedDay(isSelected ? null : cell.day)
                   }}
                   className={`
-                    relative h-16 flex flex-col items-center justify-start pt-2 text-sm transition-colors
-                    ${!cell.inMonth ? 'text-slate-300 cursor-default' : 'cursor-pointer hover:bg-slate-50'}
-                    ${isSelected ? 'bg-blue-50' : ''}
-                    ${i % 7 !== 6 ? 'border-r border-slate-50' : ''}
-                    ${i < 35 ? 'border-b border-slate-50' : ''}
+                    relative h-12 sm:h-16 flex flex-col items-center justify-start pt-1.5 sm:pt-2 text-sm transition-colors
+                    ${!cell.inMonth ? 'text-slate-300 dark:text-slate-700 cursor-default' : 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800'}
+                    ${isSelected ? 'bg-blue-50 dark:bg-blue-900/30' : ''}
+                    ${i % 7 !== 6 ? 'border-r border-slate-50 dark:border-slate-800' : ''}
+                    ${i < 35 ? 'border-b border-slate-50 dark:border-slate-800' : ''}
                   `}
                 >
                   {/* Număr zi */}
@@ -199,7 +199,7 @@ export default function CalendarClient({
         </div>
 
         {/* Panou dreapta — detalii zi selectată */}
-        <div className="w-72 flex-shrink-0 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div className="w-full lg:w-72 lg:flex-shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
 
           {selectedDay ? (
             <>

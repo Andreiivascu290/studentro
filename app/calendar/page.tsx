@@ -1,4 +1,7 @@
+import type { Metadata } from 'next'
 import CalendarClient from '@/components/CalendarClient'
+
+export const metadata: Metadata = { title: 'Calendar meditații' }
 import Navbar from '@/components/Navbar'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
