@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /auth/
+Disallow: /profile/edit
+Disallow: /onboarding
+Disallow: /messages/
+Disallow: /notifications
+Disallow: /calendar
+Disallow: /favorites
+
+Sitemap: https://studentro.ro/sitemap.xml

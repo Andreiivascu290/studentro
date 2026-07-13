@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import ListingForm from './ListingForm'
+
+export const metadata: Metadata = { title: 'Anunț nou' }
 
 export default async function NewListingPage() {
   const supabase = await createClient()

@@ -39,7 +39,7 @@ export default function ProfileDropdown({ firstName, fullName, avatarUrl }: {
             </div>
           )}
         </div>
-        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{fullName}</span>
+        <span className="hidden sm:inline text-sm font-bold text-slate-700 dark:text-slate-200">{fullName}</span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 20 20"

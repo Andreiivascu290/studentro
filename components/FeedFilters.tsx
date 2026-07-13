@@ -158,9 +158,9 @@ export default function FeedFilters({
       </div>
 
       {/* Universitate → Facultate → Specializare */}
-      <div className="flex gap-3 flex-wrap">
+      <div className="flex flex-col sm:flex-row gap-3">
         {/* Universitate */}
-        <div className="relative min-w-[220px] flex-1">
+        <div className="relative flex-1 min-w-0">
           <select
             value={institutionId}
             onChange={e => handleInstitution(e.target.value)}
@@ -176,7 +176,7 @@ export default function FeedFilters({
 
         {/* Facultate — apare doar când e selectată o universitate */}
         {(institutionId || faculties.length > 0) && (
-          <div className="relative min-w-[220px] flex-1">
+          <div className="relative flex-1 min-w-0">
             <select
               value={facultyId}
               onChange={e => handleFaculty(e.target.value)}
@@ -194,7 +194,7 @@ export default function FeedFilters({
 
         {/* Specializare — apare doar când e selectată o facultate */}
         {(facultyId || specializations.length > 0) && (
-          <div className="relative min-w-[200px] flex-1">
+          <div className="relative flex-1 min-w-0">
             <select
               value={specializationId}
               onChange={e => push({ specialization_id: e.target.value })}

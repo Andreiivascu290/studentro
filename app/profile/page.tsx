@@ -1,4 +1,7 @@
+import type { Metadata } from 'next'
 import HeartButton from '@/components/HeartButton'
+
+export const metadata: Metadata = { title: 'Profilul meu' }
 import ListingCard from '@/components/ListingCard'
 import Navbar from '@/components/Navbar'
 import StarDisplay from '@/components/StarDisplay'
@@ -117,7 +120,7 @@ export default async function ProfilePage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-4 gap-3 mb-5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
               {[
                 { value: listingCount, label: 'Anunțuri' },
                 { value: profile.contribution_score, label: 'Puncte' },

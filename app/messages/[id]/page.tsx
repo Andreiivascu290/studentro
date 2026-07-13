@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import ChatWindow from '@/components/ChatWindow'
 import Navbar from '@/components/Navbar'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+
+export const metadata: Metadata = { title: 'Conversație' }
 
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

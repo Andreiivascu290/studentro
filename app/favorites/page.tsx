@@ -1,4 +1,7 @@
+import type { Metadata } from 'next'
 import FeedSection from '@/components/FeedSection'
+
+export const metadata: Metadata = { title: 'Favorite' }
 import Navbar from '@/components/Navbar'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
