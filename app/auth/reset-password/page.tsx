@@ -2,11 +2,11 @@
 
 import { createClient } from '@/lib/supabase/client'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 
 type Stage = 'verifying' | 'ready' | 'error'
 
-export default function ResetPasswordPage() {
+function ResetPasswordInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [stage, setStage] = useState<Stage>('verifying')
@@ -267,4 +267,12 @@ function strengthLabel(p: string): string {
   if (s === 2) return 'Parolă acceptabilă'
   if (s === 3) return 'Parolă bună'
   return 'Parolă puternică'
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense>
+      <ResetPasswordInner />
+    </Suspense>
+  )
 }
