@@ -16,16 +16,22 @@ export async function notifyNewMessage(conversationId: string) {
     // Găsește celălalt participant + verifică dacă e activ (last_read_at < 2 min)
     const { data: participants } = await admin
       .from('conversation_participants')
-      .select('user_id, last_read_at')
+      .select('user_id, last_read_at, last_notified_at')
       .eq('conversation_id', conversationId)
 
     const recipient = participants?.find(p => p.user_id !== user.id)
     if (!recipient) return
 
-    // Dacă recipientul a citit în ultimele 2 minute e activ — nu trimite email
+    // Nu trimite dacă recipientul e activ în conversație (citit în ultimele 2 minute)
     if (recipient.last_read_at) {
       const lastRead = new Date(recipient.last_read_at).getTime()
       if (Date.now() - lastRead < 2 * 60 * 1000) return
+    }
+
+    // Nu trimite dacă am notificat deja în ultimele 30 de minute
+    if (recipient.last_notified_at) {
+      const lastNotified = new Date(recipient.last_notified_at).getTime()
+      if (Date.now() - lastNotified < 30 * 60 * 1000) return
     }
 
     // Obține emailul recipientului din auth.users
@@ -62,6 +68,13 @@ export async function notifyNewMessage(conversationId: string) {
       subject,
       html,
     })
+
+    // Marchează momentul notificării pentru cooldown 30 min
+    await admin
+      .from('conversation_participants')
+      .update({ last_notified_at: new Date().toISOString() })
+      .eq('conversation_id', conversationId)
+      .eq('user_id', recipient.user_id)
   } catch (err) {
     // Nu blocăm UI-ul dacă emailul eșuează
     console.error('[notify message]', err)
