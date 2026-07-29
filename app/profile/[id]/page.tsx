@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import ContactButton from '@/components/ContactButton'
 import ListingCard from '@/components/ListingCard'
 import Navbar from '@/components/Navbar'
+import ReportButton from '@/components/ReportButton'
 import StarDisplay from '@/components/StarDisplay'
 import { BANNER_COLORS } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
@@ -105,13 +106,13 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 }
               </div>
 
-              {/* Buton contact */}
+              {/* Butoane contact + raportare */}
               {!isOwnProfile && (
-                <div className="w-44">
-                  <ContactButton
-                    authorId={id}
-                    isLoggedIn={!!user}
-                  />
+                <div className="flex flex-col items-end gap-2">
+                  <div className="w-44">
+                    <ContactButton authorId={id} isLoggedIn={!!user} />
+                  </div>
+                  {user && <ReportButton reportedUserId={id} />}
                 </div>
               )}
             </div>

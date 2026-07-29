@@ -1,3 +1,4 @@
+import Footer from "@/components/Footer";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import type { Metadata, Viewport } from "next";
 
@@ -70,8 +71,11 @@ export default function RootLayout({
     >
       <body className="bg-gradient-to-br from-white via-blue-50/40 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 transition-colors duration-200">
         <ThemeProvider>
-          <div className="min-h-screen overflow-x-hidden">
-            {children}
+          <div className="min-h-screen overflow-x-hidden flex flex-col">
+            <div className="flex-1">
+              {children}
+            </div>
+            <Footer />
           </div>
         </ThemeProvider>
       </body>

@@ -83,17 +83,17 @@ export default async function MessagesPage() {
                 {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-0.5">
-                    <span className={`text-sm font-semibold ${conv.unread_count > 0 ? 'text-slate-900 dark:text-slate-100' : 'text-slate-700 dark:text-slate-300'}`}>
-                      {conv.other_user_name}
+                    <span className={`text-sm font-semibold truncate ${conv.unread_count > 0 ? 'text-slate-900 dark:text-slate-100' : 'text-slate-700 dark:text-slate-300'}`}>
+                      {conv.listing_title
+                        ? <>{conv.listing_title} <span className="font-normal text-slate-400 dark:text-slate-500">({conv.other_user_name})</span></>
+                        : conv.other_user_name}
                     </span>
                     <span className="text-[11px] text-slate-400 flex-shrink-0">{timeAgo(conv.last_message_at)}</span>
                   </div>
                   <p className={`text-xs truncate ${conv.unread_count > 0 ? 'text-slate-700 dark:text-slate-300 font-medium' : 'text-slate-400 dark:text-slate-500'}`}>
                     {conv.last_message_content
                       ? `${conv.last_message_is_mine ? 'Tu: ' : ''}${conv.last_message_content}`
-                      : conv.listing_title
-                        ? `Re: ${conv.listing_title}`
-                        : 'Conversație nouă'}
+                      : 'Conversație nouă'}
                   </p>
                 </div>
 

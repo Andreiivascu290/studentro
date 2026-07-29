@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyNewMessage } from '@/app/actions/notify'
 import { createClient } from '@/lib/supabase/client'
 import { useEffect, useRef, useState } from 'react'
 
@@ -105,7 +106,11 @@ export default function ChatWindow({
       content,
     })
     setSending(false)
-    if (error) setInput(content)
+    if (error) {
+      setInput(content)
+    } else {
+      notifyNewMessage(conversationId)
+    }
   }
 
   return (

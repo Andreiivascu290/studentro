@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import ContactButton from '@/components/ContactButton'
 import Navbar from '@/components/Navbar'
+import ReportButton from '@/components/ReportButton'
 import StarDisplay from '@/components/StarDisplay'
 import TimeslotList from '@/components/TimeslotList'
 import { createClient } from '@/lib/supabase/server'
@@ -77,7 +78,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     <>
       <Navbar />
       <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className={`flex gap-6 ${hasTimeslots ? 'items-start' : ''}`}>
+        <div className={`flex flex-col lg:flex-row gap-6 ${hasTimeslots ? 'lg:items-start' : ''}`}>
 
           {/* Detalii anunț */}
           <div className="flex-1 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-6">
@@ -116,19 +117,18 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </div>
 
             {!isOwnListing && authorId && (
-              <div className="mt-4">
-                <ContactButton
-                  authorId={authorId}
-                  listingId={id}
-                  isLoggedIn={!!user}
-                />
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="flex-1">
+                  <ContactButton authorId={authorId} listingId={id} isLoggedIn={!!user} />
+                </div>
+                {user && <ReportButton listingId={id} />}
               </div>
             )}
           </div>
 
           {/* Panou timeslots — meditații și grupuri de studiu */}
           {hasTimeslots && (
-            <div className="w-80 flex-shrink-0">
+            <div className="w-full lg:w-80 lg:flex-shrink-0">
               <TimeslotList
                 initialSlots={timeslots}
                 listingType={type as 'tutoring' | 'study_group'}

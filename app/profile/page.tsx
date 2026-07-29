@@ -253,6 +253,17 @@ export default async function ProfilePage() {
           </div>
         )}
 
+        {/* Legal */}
+        <div className="flex items-center justify-center gap-5 pb-2">
+          <Link href="/terms" className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+            Termeni și condiții
+          </Link>
+          <span className="text-slate-200 dark:text-slate-700">·</span>
+          <Link href="/privacy" className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+            Confidențialitate
+          </Link>
+        </div>
+
       </main>
     </>
   )

@@ -158,6 +158,13 @@ export default function RegisterPage() {
               Intră în cont
             </Link>
           </p>
+
+          <p className="text-[11px] text-center text-blue-300/40 mt-4 leading-relaxed">
+            Prin înregistrare ești de acord cu{' '}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-blue-300 transition-colors">Termenii și condițiile</Link>
+            {' '}și{' '}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-blue-300 transition-colors">Politica de confidențialitate</Link>.
+          </p>
         </div>
       </div>
     </div>
