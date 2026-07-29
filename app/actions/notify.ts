@@ -16,17 +16,11 @@ export async function notifyNewMessage(conversationId: string) {
     // Găsește celălalt participant + verifică dacă e activ (last_read_at < 2 min)
     const { data: participants } = await admin
       .from('conversation_participants')
-      .select('user_id, last_read_at, last_notified_at')
+      .select('user_id, last_notified_at')
       .eq('conversation_id', conversationId)
 
     const recipient = participants?.find(p => p.user_id !== user.id)
     if (!recipient) return
-
-    // Nu trimite dacă recipientul e activ în conversație (citit în ultimele 2 minute)
-    if (recipient.last_read_at) {
-      const lastRead = new Date(recipient.last_read_at).getTime()
-      if (Date.now() - lastRead < 2 * 60 * 1000) return
-    }
 
     // Nu trimite dacă am notificat deja în ultimele 30 de minute
     if (recipient.last_notified_at) {
