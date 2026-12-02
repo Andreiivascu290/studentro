@@ -8,18 +8,20 @@ export async function toggleFavorite(listingId: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
 
-  const { data: existing } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from('favorites')
     .select('id')
     .eq('user_id', user.id)
     .eq('listing_id', listingId)
     .maybeSingle()
 
-  if (existing) {
-    await supabase.from('favorites').delete().eq('id', existing.id)
-  } else {
-    await supabase.from('favorites').insert({ user_id: user.id, listing_id: listingId })
-  }
+  if (lookupError) throw new Error(lookupError.message)
+
+  const { error } = existing
+    ? await supabase.from('favorites').delete().eq('id', existing.id)
+    : await supabase.from('favorites').insert({ user_id: user.id, listing_id: listingId })
+
+  if (error) throw new Error(error.message)
 
   revalidatePath('/feed')
   revalidatePath('/favorites')
