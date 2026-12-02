@@ -1,5 +1,5 @@
 import { revalidatePath } from 'next/cache'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   resolveReport,
   resolveReportAndBlockListing,
@@ -10,9 +10,13 @@ import {
 } from '@/app/actions/admin'
 import { adminDb, eqValue, serverDb } from '../helpers/supabase'
 
-// Mirrors the hard-coded ADMIN_EMAIL in app/actions/admin.ts. To be replaced
-// by an environment variable in a separate PR.
-const ADMIN = { id: 'admin-1', email: 'andreiivascu2002@gmail.com' }
+// Admins come from the ADMIN_EMAILS environment variable (comma-separated).
+const ADMIN = { id: 'admin-1', email: 'admin@example.com' }
+const SECOND_ADMIN = { id: 'admin-2', email: 'second-admin@example.com' }
+
+beforeEach(() => {
+  vi.stubEnv('ADMIN_EMAILS', `${ADMIN.email}, ${SECOND_ADMIN.email}`)
+})
 
 const actions: Array<[string, () => Promise<unknown>]> = [
   ['toggleListingBlocked', () => toggleListingBlocked('listing-1', true)],
@@ -37,8 +41,38 @@ describe('admin actions: authorization', () => {
     expect(adminDb.calls).toHaveLength(0)
   })
 
-  it.each(actions)('%s rejects an email that only differs in case', async (_name, run) => {
-    serverDb.setUser({ id: 'user-9', email: ADMIN.email.toUpperCase() })
+  it.each(actions)('%s accepts an admin email in a different case', async (_name, run) => {
+    serverDb.setUser({ id: 'admin-1', email: ADMIN.email.toUpperCase() })
+
+    await run()
+    expect(adminDb.calls.length).toBeGreaterThan(0)
+  })
+
+  it.each(actions)('%s accepts every email listed in ADMIN_EMAILS', async (_name, run) => {
+    serverDb.setUser(SECOND_ADMIN)
+
+    await run()
+    expect(adminDb.calls.length).toBeGreaterThan(0)
+  })
+
+  it.each(actions)('%s fails closed when ADMIN_EMAILS is not set', async (_name, run) => {
+    vi.stubEnv('ADMIN_EMAILS', undefined)
+    serverDb.setUser(ADMIN)
+
+    await expect(run()).rejects.toThrow('Unauthorized')
+    expect(adminDb.calls).toHaveLength(0)
+  })
+
+  it.each(actions)('%s fails closed when ADMIN_EMAILS is empty', async (_name, run) => {
+    vi.stubEnv('ADMIN_EMAILS', '')
+    serverDb.setUser(ADMIN)
+
+    await expect(run()).rejects.toThrow('Unauthorized')
+    expect(adminDb.calls).toHaveLength(0)
+  })
+
+  it.each(actions)('%s rejects the previously hard-coded admin unless listed', async (_name, run) => {
+    serverDb.setUser({ id: 'old-admin', email: 'old-admin@example.com' })
 
     await expect(run()).rejects.toThrow('Unauthorized')
     expect(adminDb.calls).toHaveLength(0)
