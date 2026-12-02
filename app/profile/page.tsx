@@ -185,6 +185,11 @@ export default async function ProfilePage() {
               {listings.map(listing => (
                 <div key={listing.id} className="relative group">
                   <ListingCard {...listing} />
+                  {listing.blocked_by_admin && (
+                    <span className="absolute -top-2 left-3 z-[2] text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-600 border border-red-200 shadow-sm">
+                      Blocat de admin
+                    </span>
+                  )}
                   <HeartButton listingId={listing.id} isFavorited={favoriteIds.includes(listing.id)} />
                   <div className="absolute bottom-3 right-10 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Link href={`/listing/${listing.id}/edit`}

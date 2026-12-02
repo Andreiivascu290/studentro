@@ -302,3 +302,25 @@ describe('updateListing: database errors', () => {
     expect(err.message).toBe(`${table} ${op} failed`)
   })
 })
+
+describe('updateListing: listings blocked by the admin', () => {
+  it('lets the author edit a blocked listing', async () => {
+    db.setUser(AUTHOR)
+    db.on('listings', 'select', { data: { author_id: AUTHOR.id, blocked_by_admin: true } })
+
+    await expect(updateListing('listing-1', baseUpdate)).rejects.toMatchObject({ url: '/listing/listing-1' })
+    expect(db.callsTo('listings', 'update')).toHaveLength(1)
+  })
+
+  it('never writes blocked_by_admin or is_active, even if the client sends them', async () => {
+    db.setUser(AUTHOR)
+    listingOwnedBy(AUTHOR.id)
+    const forged = { ...baseUpdate, blocked_by_admin: false, is_active: true } as typeof baseUpdate
+
+    await expect(updateListing('listing-1', forged)).rejects.toMatchObject({ url: '/listing/listing-1' })
+
+    const [update] = db.callsTo('listings', 'update')
+    expect(update.payload).not.toHaveProperty('blocked_by_admin')
+    expect(update.payload).not.toHaveProperty('is_active')
+  })
+})

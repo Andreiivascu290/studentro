@@ -26,6 +26,8 @@ export default async function TypeFeedPage({ params }: { params: Promise<{ type:
       .from('listings')
       .select(`*, author:profiles!author_id(full_name), faculty:faculties!faculty_id(name)`)
       .eq('is_active', true)
+      // RLS still shows authors their own blocked listings; keep them out of the feed.
+      .eq('blocked_by_admin', false)
       .eq('type', section.dbValue)
       .order('created_at', { ascending: false }),
     supabase

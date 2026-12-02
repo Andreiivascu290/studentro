@@ -63,6 +63,8 @@ export default async function FeedPage({
     .from('listings')
     .select(`*, author:profiles!author_id(full_name), faculty:faculties!faculty_id(name)`)
     .eq('is_active', true)
+    // RLS still shows authors their own blocked listings; keep them out of the feed.
+    .eq('blocked_by_admin', false)
 
   if (!noResults) {
     if (q)              query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`) as typeof query
