@@ -3,11 +3,11 @@ import Navbar from '@/components/Navbar'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import {
-  toggleListing,
+  toggleListingBlocked,
   toggleSuspendUser,
   setVerification,
   resolveReport,
-  resolveReportAndDeactivate,
+  resolveReportAndBlockListing,
   resolveReportAndSuspend,
 } from '@/app/actions/admin'
 import Link from 'next/link'
@@ -49,7 +49,7 @@ export default async function AdminPage({
     { count: pendingReportsCount },
   ] = await Promise.all([
     admin.from('profiles').select('*', { count: 'exact', head: true }),
-    admin.from('listings').select('*', { count: 'exact', head: true }).eq('is_active', true),
+    admin.from('listings').select('*', { count: 'exact', head: true }).eq('is_active', true).eq('blocked_by_admin', false),
     admin.from('messages').select('*', { count: 'exact', head: true }),
     admin.from('reports').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
   ])
@@ -237,9 +237,9 @@ function ReportList({ title, reports, showActions }: { title: string; reports: a
                     </button>
                   </form>
                   {r.listing_id && (
-                    <form action={resolveReportAndDeactivate.bind(null, r.id, r.listing_id)}>
+                    <form action={resolveReportAndBlockListing.bind(null, r.id, r.listing_id)}>
                       <button type="submit" className="text-xs px-3 py-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 dark:bg-orange-900/20 dark:hover:bg-orange-900/40 transition-colors">
-                        Dezactivează anunț
+                        Blochează anunț
                       </button>
                     </form>
                   )}
@@ -269,7 +269,7 @@ function ReportList({ title, reports, showActions }: { title: string; reports: a
 async function UsersTab({ admin }: { admin: any }) {
   const { data: users } = await admin
     .from('profiles')
-    .select('id, full_name, created_at, is_suspended, verification_type, institutions(name)')
+    .select('id, full_name, created_at, is_suspended, verification_type, verification_status, institutions(name)')
     .order('created_at', { ascending: false })
     .limit(200)
 
@@ -305,7 +305,8 @@ async function UsersTab({ admin }: { admin: any }) {
                         type="submit"
                         formAction={setVerification.bind(null, u.id, v)}
                         className={`text-xs px-2 py-1 rounded-lg transition-colors ${
-                          u.verification_type === v
+                          // Highlight what the admin has verified, not the self-declared type.
+                          (u.verification_status === 'verified' ? u.verification_type : 'none') === v
                             ? v === 'none' ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold'
                             : v === 'student' ? 'bg-green-100 text-green-700 font-semibold'
                             : 'bg-blue-100 text-blue-700 font-semibold'
@@ -346,7 +347,7 @@ async function UsersTab({ admin }: { admin: any }) {
 async function ListingsTab({ admin }: { admin: any }) {
   const { data: listings } = await admin
     .from('listings')
-    .select('id, title, type, is_active, created_at, price, profiles!author_id(full_name)')
+    .select('id, title, type, is_active, blocked_by_admin, created_at, price, profiles!author_id(full_name)')
     .order('created_at', { ascending: false })
     .limit(200)
 
@@ -367,7 +368,7 @@ async function ListingsTab({ admin }: { admin: any }) {
           </thead>
           <tbody>
             {listings?.map((l: any, i: number) => (
-              <tr key={l.id} className={`${i < listings.length - 1 ? 'border-b border-slate-50 dark:border-slate-800/60' : ''} ${!l.is_active ? 'opacity-50' : ''}`}>
+              <tr key={l.id} className={`${i < listings.length - 1 ? 'border-b border-slate-50 dark:border-slate-800/60' : ''} ${!l.is_active || l.blocked_by_admin ? 'opacity-50' : ''}`}>
                 <td className="px-5 py-3">
                   <Link href={`/listing/${l.id}`} className="font-medium text-slate-800 dark:text-slate-200 hover:text-blue-500 transition-colors line-clamp-1 max-w-[200px] block">
                     {l.title}
@@ -382,18 +383,24 @@ async function ListingsTab({ admin }: { admin: any }) {
                 <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">{l.price ? `${l.price} RON` : 'Gratuit'}</td>
                 <td className="px-4 py-3 text-slate-400 dark:text-slate-500 whitespace-nowrap">{fmt(l.created_at)}</td>
                 <td className="px-4 py-3">
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${l.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
-                    {l.is_active ? 'Activ' : 'Inactiv'}
-                  </span>
+                  {l.blocked_by_admin ? (
+                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-600">
+                      Blocat de admin
+                    </span>
+                  ) : (
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${l.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                      {l.is_active ? 'Activ' : 'Inactiv'}
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <form action={toggleListing.bind(null, l.id, l.is_active)}>
+                  <form action={toggleListingBlocked.bind(null, l.id, l.blocked_by_admin)}>
                     <button type="submit" className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${
-                      l.is_active
+                      !l.blocked_by_admin
                         ? 'bg-red-50 text-red-500 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40'
                         : 'bg-green-50 text-green-600 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-900/40'
                     }`}>
-                      {l.is_active ? 'Dezactivează' : 'Activează'}
+                      {l.blocked_by_admin ? 'Deblochează' : 'Blochează'}
                     </button>
                   </form>
                 </td>

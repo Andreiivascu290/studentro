@@ -2,10 +2,10 @@ import { revalidatePath } from 'next/cache'
 import { describe, expect, it } from 'vitest'
 import {
   resolveReport,
-  resolveReportAndDeactivate,
+  resolveReportAndBlockListing,
   resolveReportAndSuspend,
   setVerification,
-  toggleListing,
+  toggleListingBlocked,
   toggleSuspendUser,
 } from '@/app/actions/admin'
 import { adminDb, eqValue, serverDb } from '../helpers/supabase'
@@ -15,11 +15,11 @@ import { adminDb, eqValue, serverDb } from '../helpers/supabase'
 const ADMIN = { id: 'admin-1', email: 'andreiivascu2002@gmail.com' }
 
 const actions: Array<[string, () => Promise<unknown>]> = [
-  ['toggleListing', () => toggleListing('listing-1', true)],
+  ['toggleListingBlocked', () => toggleListingBlocked('listing-1', true)],
   ['toggleSuspendUser', () => toggleSuspendUser('user-2', false)],
   ['setVerification', () => setVerification('user-2', 'student')],
   ['resolveReport', () => resolveReport('report-1', 'resolve')],
-  ['resolveReportAndDeactivate', () => resolveReportAndDeactivate('report-1', 'listing-1')],
+  ['resolveReportAndBlockListing', () => resolveReportAndBlockListing('report-1', 'listing-1')],
   ['resolveReportAndSuspend', () => resolveReportAndSuspend('report-1', 'user-2')],
 ]
 
@@ -54,16 +54,16 @@ describe('admin actions: authorization', () => {
 })
 
 describe('admin actions: effects', () => {
-  it('toggleListing flips is_active', async () => {
+  it('toggleListingBlocked flips blocked_by_admin and leaves is_active to the author', async () => {
     serverDb.setUser(ADMIN)
 
-    await toggleListing('listing-1', true)
-    await toggleListing('listing-2', false)
+    await toggleListingBlocked('listing-1', false)
+    await toggleListingBlocked('listing-2', true)
 
     const [first, second] = adminDb.callsTo('listings', 'update')
-    expect(first.payload).toEqual({ is_active: false })
+    expect(first.payload).toEqual({ blocked_by_admin: true })
     expect(eqValue(first, 'id')).toBe('listing-1')
-    expect(second.payload).toEqual({ is_active: true })
+    expect(second.payload).toEqual({ blocked_by_admin: false })
     expect(eqValue(second, 'id')).toBe('listing-2')
   })
 
@@ -77,13 +77,17 @@ describe('admin actions: effects', () => {
     expect(eqValue(update, 'id')).toBe('user-2')
   })
 
-  it.each(['none', 'student', 'alumni'] as const)('setVerification stores "%s"', async type => {
+  it.each([
+    ['student', 'verified'],
+    ['alumni', 'verified'],
+    ['none', 'unverified'],
+  ] as const)('setVerification "%s" also sets verification_status "%s"', async (type, status) => {
     serverDb.setUser(ADMIN)
 
     await setVerification('user-2', type)
 
     const [update] = adminDb.callsTo('profiles', 'update')
-    expect(update.payload).toEqual({ verification_type: type })
+    expect(update.payload).toEqual({ verification_type: type, verification_status: status })
     expect(eqValue(update, 'id')).toBe('user-2')
   })
 
@@ -100,16 +104,16 @@ describe('admin actions: effects', () => {
     expect(eqValue(update, 'id')).toBe('report-1')
   })
 
-  it('resolveReportAndDeactivate resolves the report and deactivates the listing', async () => {
+  it('resolveReportAndBlockListing resolves the report and blocks the listing', async () => {
     serverDb.setUser(ADMIN)
 
-    await resolveReportAndDeactivate('report-1', 'listing-1')
+    await resolveReportAndBlockListing('report-1', 'listing-1')
 
     const [report] = adminDb.callsTo('reports', 'update')
     const [listing] = adminDb.callsTo('listings', 'update')
     expect(report.payload).toMatchObject({ status: 'resolved' })
     expect(eqValue(report, 'id')).toBe('report-1')
-    expect(listing.payload).toEqual({ is_active: false })
+    expect(listing.payload).toEqual({ blocked_by_admin: true })
     expect(eqValue(listing, 'id')).toBe('listing-1')
   })
 
@@ -128,7 +132,7 @@ describe('admin actions: effects', () => {
   it('uses the user-scoped client only to identify the caller', async () => {
     serverDb.setUser(ADMIN)
 
-    await toggleListing('listing-1', true)
+    await toggleListingBlocked('listing-1', true)
 
     expect(serverDb.calls).toHaveLength(0)
   })
@@ -138,12 +142,12 @@ describe('admin actions: database errors', () => {
   const dbError = { error: { message: 'permission denied for table' } }
 
   it.each([
-    ['toggleListing', 'listings', () => toggleListing('listing-1', true)],
+    ['toggleListingBlocked', 'listings', () => toggleListingBlocked('listing-1', true)],
     ['toggleSuspendUser', 'profiles', () => toggleSuspendUser('user-2', false)],
     ['setVerification', 'profiles', () => setVerification('user-2', 'student')],
     ['resolveReport', 'reports', () => resolveReport('report-1', 'resolve')],
-    ['resolveReportAndDeactivate (report)', 'reports', () => resolveReportAndDeactivate('report-1', 'listing-1')],
-    ['resolveReportAndDeactivate (listing)', 'listings', () => resolveReportAndDeactivate('report-1', 'listing-1')],
+    ['resolveReportAndBlockListing (report)', 'reports', () => resolveReportAndBlockListing('report-1', 'listing-1')],
+    ['resolveReportAndBlockListing (listing)', 'listings', () => resolveReportAndBlockListing('report-1', 'listing-1')],
     ['resolveReportAndSuspend (report)', 'reports', () => resolveReportAndSuspend('report-1', 'user-2')],
     ['resolveReportAndSuspend (profile)', 'profiles', () => resolveReportAndSuspend('report-1', 'user-2')],
   ] as const)('%s throws when the %s update fails and does not revalidate', async (_name, table, run) => {

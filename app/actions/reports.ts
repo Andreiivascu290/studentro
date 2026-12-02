@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { isSuspended, SUSPENDED_MESSAGE } from '@/lib/suspension'
 
 export async function submitReport({
   listingId,
@@ -14,6 +15,7 @@ export async function submitReport({
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Neautentificat')
+  if (await isSuspended(supabase, user.id)) throw new Error(SUSPENDED_MESSAGE)
 
   const { error } = await supabase.from('reports').insert({
     reporter_id: user.id,

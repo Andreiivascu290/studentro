@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { isSuspended, SUSPENDED_MESSAGE } from '@/lib/suspension'
 
 export async function completeOnboarding(data: {
   mode: 'consumer' | 'provider' | 'both'
@@ -16,10 +17,21 @@ export async function completeOnboarding(data: {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
+  if (await isSuspended(supabase, user.id)) throw new Error(SUSPENDED_MESSAGE)
+
+  // The type is self-declared only until the admin verifies the profile.
+  const { data: current } = await supabase
+    .from('profiles')
+    .select('verification_status')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  const { verification_type, ...rest } = data
+  const update = current?.verification_status === 'verified' ? rest : { ...rest, verification_type }
 
   const { error } = await supabase
     .from('profiles')
-    .update(data)
+    .update(update)
     .eq('id', user.id)
 
   if (error) throw new Error(error.message)
@@ -43,6 +55,7 @@ export async function updateProfile(data: {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
+  if (await isSuspended(supabase, user.id)) throw new Error(SUSPENDED_MESSAGE)
 
   const { error } = await supabase
     .from('profiles')

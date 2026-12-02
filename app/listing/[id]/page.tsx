@@ -78,6 +78,12 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     <>
       <Navbar />
       <main className="max-w-4xl mx-auto px-4 py-8">
+        {/* Only the author can see a blocked listing (RLS hides it from everyone else). */}
+        {listing.blocked_by_admin && user?.id === listing.author_id && (
+          <div role="status" className="mb-4 rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-900/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+            Anunțul a fost blocat de administrator și nu este vizibil altor utilizatori.
+          </div>
+        )}
         <div className={`flex flex-col lg:flex-row gap-6 ${hasTimeslots ? 'lg:items-start' : ''}`}>
 
           {/* Detalii anunț */}
