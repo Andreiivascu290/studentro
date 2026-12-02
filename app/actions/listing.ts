@@ -3,6 +3,11 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
+/** Throws the database error of a query result, if any. */
+function throwIfError({ error }: { error: { message: string } | null }) {
+  if (error) throw new Error(error.message)
+}
+
 export async function createListing(data: {
   title: string
   description: string
@@ -33,21 +38,21 @@ export async function createListing(data: {
   if (!listing) throw new Error('Listing created but ID not returned — check RLS policies')
 
   if (!targetAll && facultyIds.length > 0) {
-    await supabase.from('listing_faculties').insert(
+    throwIfError(await supabase.from('listing_faculties').insert(
       facultyIds.map(fid => ({ listing_id: listing.id, faculty_id: fid }))
-    )
+    ))
   }
 
   if (!targetAll && !targetAllSpecializations && specializationIds.length > 0) {
-    await supabase.from('listing_specializations').insert(
+    throwIfError(await supabase.from('listing_specializations').insert(
       specializationIds.map(sid => ({ listing_id: listing.id, specialization_id: sid }))
-    )
+    ))
   }
 
   if (timeslots && timeslots.length > 0) {
-    await supabase.from('listing_timeslots').insert(
+    throwIfError(await supabase.from('listing_timeslots').insert(
       timeslots.map(t => ({ listing_id: listing.id, ...t }))
-    )
+    ))
   }
 
   redirect(`/listing/${listing.id}`)
@@ -78,24 +83,28 @@ export async function updateListing(
 
   if (listing?.author_id !== user.id) throw new Error('Unauthorized')
 
-  await supabase
-    .from('listings')
-    .update({ title: data.title, description: data.description, price: data.price, updated_at: new Date().toISOString() })
-    .eq('id', listingId)
+  throwIfError(
+    await supabase
+      .from('listings')
+      .update({ title: data.title, description: data.description, price: data.price, updated_at: new Date().toISOString() })
+      .eq('id', listingId),
+  )
 
-  await supabase.from('listing_faculties').delete().eq('listing_id', listingId)
-  await supabase.from('listing_specializations').delete().eq('listing_id', listingId)
+  // Note: the targeting is replaced in several steps, not atomically. If a
+  // later step fails the error is thrown, but earlier steps stay applied.
+  throwIfError(await supabase.from('listing_faculties').delete().eq('listing_id', listingId))
+  throwIfError(await supabase.from('listing_specializations').delete().eq('listing_id', listingId))
 
   if (!data.targetAll && data.facultyIds.length > 0) {
-    await supabase.from('listing_faculties').insert(
+    throwIfError(await supabase.from('listing_faculties').insert(
       data.facultyIds.map(fid => ({ listing_id: listingId, faculty_id: fid }))
-    )
+    ))
   }
 
   if (!data.targetAll && !data.targetAllSpecializations && data.specializationIds.length > 0) {
-    await supabase.from('listing_specializations').insert(
+    throwIfError(await supabase.from('listing_specializations').insert(
       data.specializationIds.map(sid => ({ listing_id: listingId, specialization_id: sid }))
-    )
+    ))
   }
 
   redirect(`/listing/${listingId}`)

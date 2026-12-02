@@ -12,56 +12,70 @@ async function assertAdmin() {
   if (!user || user.email !== ADMIN_EMAIL) throw new Error('Unauthorized')
 }
 
+/** Throws the first database error among the given query results. */
+function throwIfError(...results: Array<{ error: { message: string } | null }>) {
+  const failed = results.find(r => r.error)
+  if (failed?.error) throw new Error(failed.error.message)
+}
+
 export async function toggleListing(listingId: string, isActive: boolean) {
   await assertAdmin()
   const admin = createAdminClient()
-  await admin.from('listings').update({ is_active: !isActive }).eq('id', listingId)
+  throwIfError(await admin.from('listings').update({ is_active: !isActive }).eq('id', listingId))
   revalidatePath('/admin')
 }
 
 export async function toggleSuspendUser(userId: string, isSuspended: boolean) {
   await assertAdmin()
   const admin = createAdminClient()
-  await admin.from('profiles').update({ is_suspended: !isSuspended }).eq('id', userId)
+  throwIfError(await admin.from('profiles').update({ is_suspended: !isSuspended }).eq('id', userId))
   revalidatePath('/admin')
 }
 
 export async function setVerification(userId: string, verificationType: 'none' | 'student' | 'alumni') {
   await assertAdmin()
   const admin = createAdminClient()
-  await admin.from('profiles').update({ verification_type: verificationType }).eq('id', userId)
+  throwIfError(await admin.from('profiles').update({ verification_type: verificationType }).eq('id', userId))
   revalidatePath('/admin')
 }
 
 export async function resolveReport(reportId: string, action: 'dismiss' | 'resolve') {
   await assertAdmin()
   const admin = createAdminClient()
-  await admin
-    .from('reports')
-    .update({
-      status: action === 'dismiss' ? 'dismissed' : 'resolved',
-      resolved_at: new Date().toISOString(),
-    })
-    .eq('id', reportId)
+  throwIfError(
+    await admin
+      .from('reports')
+      .update({
+        status: action === 'dismiss' ? 'dismissed' : 'resolved',
+        resolved_at: new Date().toISOString(),
+      })
+      .eq('id', reportId),
+  )
   revalidatePath('/admin')
 }
 
+// Note: the two updates below are not atomic. If one fails the other may
+// already be applied; the error is reported to the admin either way.
 export async function resolveReportAndDeactivate(reportId: string, listingId: string) {
   await assertAdmin()
   const admin = createAdminClient()
-  await Promise.all([
-    admin.from('reports').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('id', reportId),
-    admin.from('listings').update({ is_active: false }).eq('id', listingId),
-  ])
+  throwIfError(
+    ...(await Promise.all([
+      admin.from('reports').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('id', reportId),
+      admin.from('listings').update({ is_active: false }).eq('id', listingId),
+    ])),
+  )
   revalidatePath('/admin')
 }
 
 export async function resolveReportAndSuspend(reportId: string, userId: string) {
   await assertAdmin()
   const admin = createAdminClient()
-  await Promise.all([
-    admin.from('reports').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('id', reportId),
-    admin.from('profiles').update({ is_suspended: true }).eq('id', userId),
-  ])
+  throwIfError(
+    ...(await Promise.all([
+      admin.from('reports').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('id', reportId),
+      admin.from('profiles').update({ is_suspended: true }).eq('id', userId),
+    ])),
+  )
   revalidatePath('/admin')
 }

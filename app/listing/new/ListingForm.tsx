@@ -1,6 +1,7 @@
 'use client'
 
 import { createListing } from '@/app/actions/listing'
+import { isRedirectError } from '@/lib/redirect-error'
 import TimeslotPicker, { type SlotInput } from '@/components/TimeslotPicker'
 import { useState } from 'react'
 
@@ -104,23 +105,29 @@ export default function ListingForm({ facultyId, institutionId, faculties }: Pro
     setError('')
     setLoading(true)
 
-    await createListing({
-      title: title.trim(),
-      description: description.trim(),
-      type,
-      price: isFree ? null : (parseFloat(price) || null),
-      faculty_id: facultyId,
-      institution_id: institutionId,
-      targetAll,
-      facultyIds: Array.from(selectedFaculties),
-      targetAllSpecializations: !specsUnlocked || targetAllSpecializations,
-      specializationIds: Array.from(selectedSpecializations),
-      timeslots: needsTimeslots ? timeslots.map(s => ({
-        starts_at: new Date(`${s.date}T${s.startTime}:00`).toISOString(),
-        ends_at: new Date(`${s.date}T${s.endTime}:00`).toISOString(),
-        max_participants: s.maxParticipants,
-      })) : undefined,
-    })
+    try {
+      await createListing({
+        title: title.trim(),
+        description: description.trim(),
+        type,
+        price: isFree ? null : (parseFloat(price) || null),
+        faculty_id: facultyId,
+        institution_id: institutionId,
+        targetAll,
+        facultyIds: Array.from(selectedFaculties),
+        targetAllSpecializations: !specsUnlocked || targetAllSpecializations,
+        specializationIds: Array.from(selectedSpecializations),
+        timeslots: needsTimeslots ? timeslots.map(s => ({
+          starts_at: new Date(`${s.date}T${s.startTime}:00`).toISOString(),
+          ends_at: new Date(`${s.date}T${s.endTime}:00`).toISOString(),
+          max_participants: s.maxParticipants,
+        })) : undefined,
+      })
+    } catch (err) {
+      if (isRedirectError(err)) throw err
+      setError('A apărut o eroare la salvarea anunțului. Verifică în profil dacă a fost creat înainte să încerci din nou.')
+      setLoading(false)
+    }
   }
 
   return (

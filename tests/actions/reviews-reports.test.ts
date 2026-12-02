@@ -87,17 +87,23 @@ describe('submitReport', () => {
     })
   })
 
-  // BUG: the insert result is ignored. When the database rejects the report
-  // (empty reason, reason > 500 chars, both or neither of listingId /
-  // reportedUserId — all CHECK constraints in migration_reports.sql),
-  // submitReport still resolves and ReportButton shows the success state.
-  // See final report.
-  it.skip('throws when the database rejects the report', async () => {
+  // Was it.skip in the tests PR: the insert result was ignored, so when the
+  // database rejected the report (empty reason, reason > 500 chars, both or
+  // neither of listingId / reportedUserId — CHECK constraints in
+  // migration_reports.sql) submitReport still resolved and ReportButton
+  // showed the success state.
+  it('throws when the database rejects the report', async () => {
     db.setUser(USER)
     db.on('reports', 'insert', { error: { message: 'new row violates check constraint "reports_check"' } })
 
     await expect(
       submitReport({ listingId: 'listing-1', reportedUserId: 'user-2', reason: 'x' }),
-    ).rejects.toThrow()
+    ).rejects.toThrow('new row violates check constraint "reports_check"')
+  })
+
+  it('resolves when the insert succeeds', async () => {
+    db.setUser(USER)
+
+    await expect(submitReport({ listingId: 'listing-1', reason: 'Spam' })).resolves.toBeUndefined()
   })
 })

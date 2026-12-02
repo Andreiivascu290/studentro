@@ -159,3 +159,32 @@ describe('findOrCreateConversation', () => {
     await expect(findOrCreateConversation('user-2')).rejects.toThrow('boom')
   })
 })
+
+describe('toggleFavorite: database errors', () => {
+  it('throws and does not revalidate when adding fails', async () => {
+    db.setUser(USER)
+    db.on('favorites', 'select', { data: null })
+    db.on('favorites', 'insert', { error: { message: 'insert failed' } })
+
+    await expect(toggleFavorite('listing-1')).rejects.toThrow('insert failed')
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('throws and does not revalidate when removing fails', async () => {
+    db.setUser(USER)
+    db.on('favorites', 'select', { data: { id: 'fav-9' } })
+    db.on('favorites', 'delete', { error: { message: 'delete failed' } })
+
+    await expect(toggleFavorite('listing-1')).rejects.toThrow('delete failed')
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('throws when the lookup fails, without inserting or deleting', async () => {
+    db.setUser(USER)
+    db.on('favorites', 'select', { error: { message: 'lookup failed' } })
+
+    await expect(toggleFavorite('listing-1')).rejects.toThrow('lookup failed')
+    expect(db.callsTo('favorites', 'insert')).toHaveLength(0)
+    expect(db.callsTo('favorites', 'delete')).toHaveLength(0)
+  })
+})

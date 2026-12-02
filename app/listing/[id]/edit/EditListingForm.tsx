@@ -1,6 +1,7 @@
 'use client'
 
 import { deleteListing, updateListing } from '@/app/actions/listing'
+import { isRedirectError } from '@/lib/redirect-error'
 import { addTimeslotsToListing, deleteTimeslot } from '@/app/actions/timeslots'
 import TimeslotPicker, { type SlotInput } from '@/components/TimeslotPicker'
 import Link from 'next/link'
@@ -150,15 +151,21 @@ export default function EditListingForm({ listing, faculties, currentFacultyIds,
     }
     setError('')
     setSaving(true)
-    await updateListing(listing.id, {
-      title: title.trim(),
-      description: description.trim(),
-      price: isFree ? null : (parseFloat(price) || null),
-      targetAll,
-      facultyIds: Array.from(selectedFaculties),
-      targetAllSpecializations: !specsUnlocked || targetAllSpecializations,
-      specializationIds: Array.from(selectedSpecializations),
-    })
+    try {
+      await updateListing(listing.id, {
+        title: title.trim(),
+        description: description.trim(),
+        price: isFree ? null : (parseFloat(price) || null),
+        targetAll,
+        facultyIds: Array.from(selectedFaculties),
+        targetAllSpecializations: !specsUnlocked || targetAllSpecializations,
+        specializationIds: Array.from(selectedSpecializations),
+      })
+    } catch (err) {
+      if (isRedirectError(err)) throw err
+      setError('Modificările nu au putut fi salvate. Încearcă din nou.')
+      setSaving(false)
+    }
   }
 
   async function handleDelete() {

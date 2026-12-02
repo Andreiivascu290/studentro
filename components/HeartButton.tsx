@@ -14,8 +14,13 @@ export default function HeartButton({ listingId, isFavorited }: {
     e.preventDefault()
     e.stopPropagation()
     setFavorited(v => !v)
-    startTransition(() => {
-      toggleFavorite(listingId)
+    startTransition(async () => {
+      try {
+        await toggleFavorite(listingId)
+      } catch {
+        // The change was not saved: undo the optimistic toggle.
+        setFavorited(v => !v)
+      }
     })
   }
 

@@ -133,3 +133,24 @@ describe('admin actions: effects', () => {
     expect(serverDb.calls).toHaveLength(0)
   })
 })
+
+describe('admin actions: database errors', () => {
+  const dbError = { error: { message: 'permission denied for table' } }
+
+  it.each([
+    ['toggleListing', 'listings', () => toggleListing('listing-1', true)],
+    ['toggleSuspendUser', 'profiles', () => toggleSuspendUser('user-2', false)],
+    ['setVerification', 'profiles', () => setVerification('user-2', 'student')],
+    ['resolveReport', 'reports', () => resolveReport('report-1', 'resolve')],
+    ['resolveReportAndDeactivate (report)', 'reports', () => resolveReportAndDeactivate('report-1', 'listing-1')],
+    ['resolveReportAndDeactivate (listing)', 'listings', () => resolveReportAndDeactivate('report-1', 'listing-1')],
+    ['resolveReportAndSuspend (report)', 'reports', () => resolveReportAndSuspend('report-1', 'user-2')],
+    ['resolveReportAndSuspend (profile)', 'profiles', () => resolveReportAndSuspend('report-1', 'user-2')],
+  ] as const)('%s throws when the %s update fails and does not revalidate', async (_name, table, run) => {
+    serverDb.setUser(ADMIN)
+    adminDb.on(table, 'update', dbError)
+
+    await expect(run()).rejects.toThrow('permission denied for table')
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+})
