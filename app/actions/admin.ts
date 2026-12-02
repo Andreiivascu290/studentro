@@ -1,15 +1,14 @@
 'use server'
 
+import { isAdminEmail } from '@/lib/admin-emails'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-const ADMIN_EMAIL = 'andreiivascu2002@gmail.com'
-
 async function assertAdmin() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user || user.email !== ADMIN_EMAIL) throw new Error('Unauthorized')
+  if (!user || !isAdminEmail(user.email)) throw new Error('Unauthorized')
 }
 
 /** Throws the first database error among the given query results. */
