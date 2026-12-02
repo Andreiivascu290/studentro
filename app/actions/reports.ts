@@ -15,10 +15,12 @@ export async function submitReport({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Neautentificat')
 
-  await supabase.from('reports').insert({
+  const { error } = await supabase.from('reports').insert({
     reporter_id: user.id,
     listing_id: listingId ?? null,
     reported_user_id: reportedUserId ?? null,
     reason,
   })
+
+  if (error) throw new Error(error.message)
 }
