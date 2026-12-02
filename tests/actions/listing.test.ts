@@ -248,3 +248,57 @@ describe('deleteListing', () => {
     await expect(deleteListing('listing-1')).resolves.toEqual({ error: 'not_owner' })
   })
 })
+
+describe('createListing: errors after the listing is created', () => {
+  const slot = { starts_at: '2027-01-10T10:00:00Z', ends_at: '2027-01-10T11:00:00Z', max_participants: 1 }
+
+  const cases: Array<[string, Partial<Parameters<typeof createListing>[0]>]> = [
+    ['listing_faculties', { facultyIds: ['f1'] }],
+    ['listing_specializations', { targetAllSpecializations: false, specializationIds: ['s1'] }],
+    ['listing_timeslots', { timeslots: [slot] }],
+  ]
+
+  it.each(cases)('throws instead of redirecting when the %s insert fails', async (table, extra) => {
+    db.setUser(AUTHOR)
+    listingCreated()
+    db.on(table, 'insert', { error: { message: `${table} insert failed` } })
+
+    const err = await createListing({ ...baseCreate, ...extra }).catch(e => e)
+    expect(err).toBeInstanceOf(Error)
+    expect(err).not.toHaveProperty('url')
+    expect(err.message).toBe(`${table} insert failed`)
+  })
+})
+
+describe('updateListing: database errors', () => {
+  function asAuthor() {
+    db.setUser(AUTHOR)
+    listingOwnedBy(AUTHOR.id)
+  }
+
+  it('throws and leaves the targeting untouched when the listing update fails', async () => {
+    asAuthor()
+    db.on('listings', 'update', { error: { message: 'update failed' } })
+
+    await expect(updateListing('listing-1', baseUpdate)).rejects.toThrow('update failed')
+    expect(db.callsTo('listing_faculties')).toHaveLength(0)
+    expect(db.callsTo('listing_specializations')).toHaveLength(0)
+  })
+
+  const cases: Array<[string, 'delete' | 'insert', Partial<typeof baseUpdate>]> = [
+    ['listing_faculties', 'delete', {}],
+    ['listing_specializations', 'delete', {}],
+    ['listing_faculties', 'insert', { facultyIds: ['f1'] }],
+    ['listing_specializations', 'insert', { targetAllSpecializations: false, specializationIds: ['s1'] }],
+  ]
+
+  it.each(cases)('throws instead of redirecting when the %s %s fails', async (table, op, extra) => {
+    asAuthor()
+    db.on(table, op, { error: { message: `${table} ${op} failed` } })
+
+    const err = await updateListing('listing-1', { ...baseUpdate, ...extra }).catch(e => e)
+    expect(err).toBeInstanceOf(Error)
+    expect(err).not.toHaveProperty('url')
+    expect(err.message).toBe(`${table} ${op} failed`)
+  })
+})
