@@ -20,7 +20,7 @@ function buildDays(year: number, month: number) {
   return days
 }
 
-export default function BookingPanel({ listingId, tutorId }: { listingId: string; tutorId: string }) {
+export default function BookingPanel({ listingId }: { listingId: string }) {
   const today = new Date()
   const [year, setYear] = useState(today.getFullYear())
   const [month, setMonth] = useState(today.getMonth())
@@ -56,7 +56,7 @@ export default function BookingPanel({ listingId, tutorId }: { listingId: string
     setError('')
     const [h, m] = selectedTime.split(':').map(Number)
     const dt = new Date(year, month, selectedDay, h, m)
-    const result = await bookSession(listingId, tutorId, dt.toISOString())
+    const result = await bookSession(listingId, dt.toISOString())
     setLoading(false)
     if (result?.error) { setError(result.error); return }
     setSuccess(true)

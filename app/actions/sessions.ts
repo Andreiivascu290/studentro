@@ -8,11 +8,22 @@ import { revalidatePath } from 'next/cache'
 
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? 'https://studentro.netlify.app'
 
-export async function bookSession(listingId: string, tutorId: string, scheduledAt: string) {
+export async function bookSession(listingId: string, scheduledAt: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Trebuie să fii autentificat.' }
 
+  // The tutor is always the listing's author, read on the server — never a
+  // value sent by the client.
+  const { data: listing } = await supabase
+    .from('listings')
+    .select('author_id')
+    .eq('id', listingId)
+    .maybeSingle()
+
+  if (!listing) return { error: 'Anunțul nu a fost găsit.' }
+
+  const tutorId: string = listing.author_id
   if (user.id === tutorId) return { error: 'Nu poți rezerva propria sesiune.' }
 
   const { error } = await supabase.from('sessions').insert({
