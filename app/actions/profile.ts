@@ -17,9 +17,19 @@ export async function completeOnboarding(data: {
 
   if (!user) redirect('/auth/login')
 
+  // The type is self-declared only until the admin verifies the profile.
+  const { data: current } = await supabase
+    .from('profiles')
+    .select('verification_status')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  const { verification_type, ...rest } = data
+  const update = current?.verification_status === 'verified' ? rest : { ...rest, verification_type }
+
   const { error } = await supabase
     .from('profiles')
-    .update(data)
+    .update(update)
     .eq('id', user.id)
 
   if (error) throw new Error(error.message)

@@ -188,3 +188,33 @@ describe('toggleFavorite: database errors', () => {
     expect(db.callsTo('favorites', 'delete')).toHaveLength(0)
   })
 })
+
+describe('completeOnboarding: verification_type', () => {
+  const data = {
+    mode: 'both' as const,
+    institution_id: 'inst-1',
+    faculty_id: 'fac-1',
+    specialization_id: 'spec-1',
+    year_of_study: 2,
+    verification_type: 'alumni' as const,
+  }
+
+  it('lets an unverified user declare the type', async () => {
+    db.setUser(USER)
+    db.on('profiles', 'select', { data: { verification_status: 'unverified' } })
+
+    await expect(completeOnboarding(data)).rejects.toMatchObject({ url: '/feed' })
+    expect(db.callsTo('profiles', 'update')[0].payload).toMatchObject({ verification_type: 'alumni' })
+  })
+
+  it('does not overwrite the type of a profile the admin has verified', async () => {
+    db.setUser(USER)
+    db.on('profiles', 'select', { data: { verification_status: 'verified' } })
+
+    await expect(completeOnboarding(data)).rejects.toMatchObject({ url: '/feed' })
+
+    const [update] = db.callsTo('profiles', 'update')
+    expect(update.payload).not.toHaveProperty('verification_type')
+    expect(update.payload).toMatchObject({ institution_id: 'inst-1', faculty_id: 'fac-1' })
+  })
+})

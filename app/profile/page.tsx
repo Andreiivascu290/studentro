@@ -9,6 +9,7 @@ import { BANNER_COLORS } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { verificationBadge } from '@/lib/verification'
 
 const MODE_LABELS = {
   consumer: 'Caut',
@@ -70,6 +71,7 @@ export default async function ProfilePage() {
 
   const favoriteIds = favRows?.map(r => r.listing_id) ?? []
   const listingCount = listings?.length ?? 0
+  const badge = verificationBadge(profile.verification_type, profile.verification_status)
   const facultyShort = profile.faculty?.name
     .replace('Facultatea de ', '')
     .replace('Facultatea ', '')
@@ -105,9 +107,9 @@ export default async function ProfilePage() {
             {/* Nume + badge */}
             <div className="flex items-center gap-2 mb-1">
               <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{profile.full_name}</h1>
-              {profile.verification_type !== 'none' && (
-                <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
-                  {profile.verification_type === 'student' ? 'Student verificat' : 'Absolvent'}
+              {badge && (
+                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${badge.verified ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+                  {badge.label}
                 </span>
               )}
             </div>
