@@ -29,6 +29,8 @@ export default function Error({
         >
           Încearcă din nou
         </button>
+        {/* Full page load on purpose: leaves the errored client state behind. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/feed"
           className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 px-6 py-2.5 rounded-xl text-sm font-semibold hover:border-slate-300 transition-colors"

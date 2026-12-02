@@ -20,6 +20,20 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Teste
+
+Proiectul folosește pnpm. Testele rulează cu [Vitest](https://vitest.dev) și nu au nevoie de chei Supabase sau Resend: clientul Supabase, Resend și `next/*` sunt mock-uite, iar apelurile de rețea sunt blocate.
+
+```bash
+pnpm install       # instalare dependențe
+pnpm test          # rulează toate testele o dată
+pnpm test:watch    # rulează testele în mod watch
+pnpm lint          # ESLint
+pnpm typecheck     # TypeScript (tsc --noEmit)
+```
+
+Testele sunt în `tests/`: `tests/actions` (server actions), `tests/lib` (helpere), `tests/proxy.test.ts` (rate limiting și sesiune). Mock-ul Supabase e în `tests/helpers/supabase.ts`. CI-ul (`.github/workflows/ci.yml`) rulează lint, typecheck și testele la fiecare push și pull request.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

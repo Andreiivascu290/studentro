@@ -62,7 +62,7 @@ export async function deleteTimeslot(timeslotId: string): Promise<{ error?: stri
     .eq('id', timeslotId)
     .single()
 
-  const listing = (slot as any)?.listings
+  const listing = (slot as { listings?: { author_id?: string } | null } | null)?.listings
   if (listing?.author_id !== user.id) return { error: 'unauthorized' }
 
   const { count } = await supabase
