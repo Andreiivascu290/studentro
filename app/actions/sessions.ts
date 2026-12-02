@@ -5,6 +5,7 @@ import { FROM, resend } from '@/lib/resend'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { isSuspended, SUSPENDED_MESSAGE } from '@/lib/suspension'
 
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? 'https://studentro.netlify.app'
 
@@ -12,6 +13,7 @@ export async function bookSession(listingId: string, scheduledAt: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Trebuie să fii autentificat.' }
+  if (await isSuspended(supabase, user.id)) return { error: SUSPENDED_MESSAGE }
 
   // The tutor is always the listing's author, read on the server — never a
   // value sent by the client.

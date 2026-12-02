@@ -4,16 +4,17 @@ import MessagesBell from './MessagesBell'
 import NotificationBell from './NotificationBell'
 import ProfileDropdown from './ProfileDropdown'
 import ThemeToggle from './ThemeToggle'
+import { SUSPENDED_MESSAGE } from '@/lib/suspension'
 
 export default async function Navbar() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  let profile: { full_name: string; avatar_url: string | null } | null = null
+  let profile: { full_name: string; avatar_url: string | null; is_suspended: boolean | null } | null = null
   if (user) {
     const { data } = await supabase
       .from('profiles')
-      .select('full_name, avatar_url')
+      .select('full_name, avatar_url, is_suspended')
       .eq('id', user.id)
       .single()
     profile = data
@@ -22,6 +23,7 @@ export default async function Navbar() {
   const firstName = profile?.full_name?.split(' ')[0] ?? ''
 
   return (
+    <>
     <nav className="bg-blue-50/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-blue-100 dark:border-slate-800 sticky top-0 z-10">
       <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
         <Link href={user ? '/feed' : '/'} className="text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight">
@@ -77,5 +79,13 @@ export default async function Navbar() {
         )}
       </div>
     </nav>
+    {profile?.is_suspended && (
+      <div role="alert" className="bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-900/40">
+        <p className="max-w-5xl mx-auto px-4 py-2 text-sm text-red-700 dark:text-red-300">
+          {SUSPENDED_MESSAGE} Poți naviga și citi conținutul, dar nu poți publica, rezerva, trimite mesaje sau modifica nimic.
+        </p>
+      </div>
+    )}
+    </>
   )
 }

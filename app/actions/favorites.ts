@@ -2,11 +2,13 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { isSuspended, SUSPENDED_MESSAGE } from '@/lib/suspension'
 
 export async function toggleFavorite(listingId: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
+  if (await isSuspended(supabase, user.id)) throw new Error(SUSPENDED_MESSAGE)
 
   const { data: existing, error: lookupError } = await supabase
     .from('favorites')

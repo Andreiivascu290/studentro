@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { isSuspended, SUSPENDED_MESSAGE } from '@/lib/suspension'
 
 /** Throws the database error of a query result, if any. */
 function throwIfError({ error }: { error: { message: string } | null }) {
@@ -25,6 +26,7 @@ export async function createListing(data: {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
+  if (await isSuspended(supabase, user.id)) throw new Error(SUSPENDED_MESSAGE)
 
   const { targetAll, facultyIds, targetAllSpecializations, specializationIds, timeslots, ...listingData } = data
 
@@ -74,6 +76,7 @@ export async function updateListing(
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
+  if (await isSuspended(supabase, user.id)) throw new Error(SUSPENDED_MESSAGE)
 
   const { data: listing } = await supabase
     .from('listings')
@@ -115,6 +118,7 @@ export async function deleteListing(listingId: string): Promise<{ error?: string
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/auth/login')
+  if (await isSuspended(supabase, user.id)) return { error: SUSPENDED_MESSAGE }
 
   const { error } = await supabase.rpc('delete_own_listing', { p_listing_id: listingId })
 

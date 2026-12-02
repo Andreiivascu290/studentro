@@ -43,6 +43,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   slot_full: 'Intervalul este deja complet rezervat.',
   already_booked: 'Ai deja o rezervare pe acest interval.',
   slot_not_found: 'Intervalul nu mai este disponibil.',
+  suspended: 'Contul tău este suspendat.',
 }
 
 export default function TimeslotList({ initialSlots, listingType, isOwnListing, isLoggedIn }: Props) {

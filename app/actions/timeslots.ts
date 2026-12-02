@@ -2,11 +2,13 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { isSuspended } from '@/lib/suspension'
 
 export async function bookTimeslot(timeslotId: string): Promise<{ error?: string }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'not_authenticated' }
+  if (await isSuspended(supabase, user.id)) return { error: 'suspended' }
 
   const { error } = await supabase.rpc('book_timeslot', { p_timeslot_id: timeslotId })
 
@@ -31,6 +33,7 @@ export async function addTimeslotsToListing(
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'not_authenticated' }
+  if (await isSuspended(supabase, user.id)) return { error: 'suspended' }
 
   const { data: listing } = await supabase
     .from('listings')
@@ -55,6 +58,7 @@ export async function deleteTimeslot(timeslotId: string): Promise<{ error?: stri
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'not_authenticated' }
+  if (await isSuspended(supabase, user.id)) return { error: 'suspended' }
 
   const { data: slot } = await supabase
     .from('listing_timeslots')
