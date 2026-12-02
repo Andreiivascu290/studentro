@@ -1,5 +1,20 @@
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? 'https://studentro.netlify.app'
 
+/** Escapes a value for use in HTML text or a double/single-quoted attribute. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/** Email subjects are plain text; line breaks are collapsed to one space. */
+function oneLine(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ')
+}
+
 const baseStyle = `
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background: #f8fafc;
@@ -37,15 +52,18 @@ export function newMessageEmail({
   conversationId: string
   listingTitle?: string | null
 }) {
-  const subject = `${senderName} ți-a trimis un mesaj${listingTitle ? ` despre „${listingTitle}"` : ''}`
+  const subject = oneLine(`${senderName} ți-a trimis un mesaj${listingTitle ? ` despre „${listingTitle}"` : ''}`)
+
+  // Truncate the raw text first, then escape, so an entity is never cut in half.
+  const shortPreview = preview.length > 200 ? preview.slice(0, 200) + '...' : preview
 
   const html = wrapper(`
-    <h2 style="font-size:18px;font-weight:700;color:#1e293b;margin:0 0 8px;">Mesaj nou de la ${senderName}</h2>
-    ${listingTitle ? `<p style="font-size:13px;color:#64748b;margin:0 0 16px;">Referitor la: <strong>${listingTitle}</strong></p>` : ''}
+    <h2 style="font-size:18px;font-weight:700;color:#1e293b;margin:0 0 8px;">Mesaj nou de la ${escapeHtml(senderName)}</h2>
+    ${listingTitle ? `<p style="font-size:13px;color:#64748b;margin:0 0 16px;">Referitor la: <strong>${escapeHtml(listingTitle)}</strong></p>` : ''}
     <div style="background:#f1f5f9;border-left:3px solid #3b82f6;border-radius:0 8px 8px 0;padding:12px 16px;margin:16px 0;">
-      <p style="font-size:14px;color:#334155;margin:0;font-style:italic;">"${preview.length > 200 ? preview.slice(0, 200) + '...' : preview}"</p>
+      <p style="font-size:14px;color:#334155;margin:0;font-style:italic;">"${escapeHtml(shortPreview)}"</p>
     </div>
-    <a href="${BASE}/messages/${conversationId}"
+    <a href="${BASE}/messages/${escapeHtml(conversationId)}"
        style="display:inline-block;background:#3b82f6;color:#fff;font-size:14px;font-weight:600;padding:12px 24px;border-radius:10px;text-decoration:none;margin-top:8px;">
       Răspunde mesajului →
     </a>
@@ -72,18 +90,18 @@ export function newSessionEmail({
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 
-  const subject = `${studentName} a rezervat o sesiune la „${listingTitle}"`
+  const subject = oneLine(`${studentName} a rezervat o sesiune la „${listingTitle}"`)
 
   const html = wrapper(`
     <h2 style="font-size:18px;font-weight:700;color:#1e293b;margin:0 0 8px;">Rezervare nouă!</h2>
     <p style="font-size:14px;color:#475569;margin:0 0 20px;">
-      <strong>${studentName}</strong> a rezervat o sesiune la anunțul tău <strong>„${listingTitle}"</strong>.
+      <strong>${escapeHtml(studentName)}</strong> a rezervat o sesiune la anunțul tău <strong>„${escapeHtml(listingTitle)}"</strong>.
     </p>
     <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:16px 20px;margin-bottom:20px;">
       <p style="font-size:13px;color:#166534;margin:0 0 4px;font-weight:600;">📅 Data și ora</p>
       <p style="font-size:15px;color:#15803d;margin:0;font-weight:700;">${date}</p>
     </div>
-    <a href="${calendarUrl}"
+    <a href="${escapeHtml(calendarUrl)}"
        style="display:inline-block;background:#3b82f6;color:#fff;font-size:14px;font-weight:600;padding:12px 24px;border-radius:10px;text-decoration:none;">
       Vezi în calendar →
     </a>
