@@ -224,34 +224,42 @@ export default function CalendarClient({
                     const otherPersonId = isTutor ? s.student_id : s.tutor_id
                     const time = fmtTime(s.scheduled_at)
 
+                    // The listing is null when it is no longer visible (inactive, blocked or
+                    // its author suspended): the card is then shown without a link.
+                    const body = (
+                      <>
+                        <div
+                          className="w-1 rounded-full flex-shrink-0"
+                          style={{
+                            background: cfg.dotClass.includes('green') ? '#22c55e'
+                              : cfg.dotClass.includes('purple') ? '#a855f7'
+                              : cfg.dotClass.includes('orange') ? '#f97316'
+                              : '#3b82f6',
+                            boxShadow: cfg.glowStyle,
+                          }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${cfg.badgeClass}`}>
+                              {cfg.label}
+                            </span>
+                            <span className="text-xs font-bold text-slate-700 flex-shrink-0">{time}</span>
+                          </div>
+                          <p className="text-sm font-semibold text-slate-800 line-clamp-2 group-hover:text-blue-600 transition-colors">
+                            {s.listing?.title ?? 'Sesiune'}
+                          </p>
+                          {otherPerson && (
+                            <p className="text-xs text-slate-400 mt-1">cu {otherPerson}</p>
+                          )}
+                        </div>
+                      </>
+                    )
+
                     return (
                       <div key={s.id} className="border border-slate-100 rounded-xl p-3.5 hover:border-slate-200 transition-all group">
-                        <a href={`/listing/${s.listing?.id}`} className="flex gap-3">
-                          <div
-                            className="w-1 rounded-full flex-shrink-0"
-                            style={{
-                              background: cfg.dotClass.includes('green') ? '#22c55e'
-                                : cfg.dotClass.includes('purple') ? '#a855f7'
-                                : cfg.dotClass.includes('orange') ? '#f97316'
-                                : '#3b82f6',
-                              boxShadow: cfg.glowStyle,
-                            }}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${cfg.badgeClass}`}>
-                                {cfg.label}
-                              </span>
-                              <span className="text-xs font-bold text-slate-700 flex-shrink-0">{time}</span>
-                            </div>
-                            <p className="text-sm font-semibold text-slate-800 line-clamp-2 group-hover:text-blue-600 transition-colors">
-                              {s.listing?.title ?? 'Sesiune'}
-                            </p>
-                            {otherPerson && (
-                              <p className="text-xs text-slate-400 mt-1">cu {otherPerson}</p>
-                            )}
-                          </div>
-                        </a>
+                        {s.listing
+                          ? <a href={`/listing/${s.listing.id}`} className="flex gap-3">{body}</a>
+                          : <div className="flex gap-3">{body}</div>}
 
                         {canReview(s.id) && (
                           <button
