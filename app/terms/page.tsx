@@ -45,7 +45,7 @@ export default function TermsPage() {
 
             <section>
               <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 mb-2">6. Limitarea răspunderii</h2>
-              <p>StudentRO este furnizat „ca atare", fără garanții de orice fel. Nu suntem răspunzători pentru pierderi directe sau indirecte rezultate din utilizarea platformei, inclusiv din interacțiunile cu alți utilizatori.</p>
+              <p>StudentRO este furnizat „ca atare&quot;, fără garanții de orice fel. Nu suntem răspunzători pentru pierderi directe sau indirecte rezultate din utilizarea platformei, inclusiv din interacțiunile cu alți utilizatori.</p>
             </section>
 
             <section>

@@ -213,7 +213,7 @@ export default function EditListingForm({ listing, faculties, currentFacultyIds,
       {/* Facultăți */}
       <div className="bg-white rounded-2xl border border-gray-200 p-5">
         <label className="block text-sm font-medium text-gray-700 mb-1">Vizibil pentru</label>
-        <p className="text-xs text-gray-400 mb-4">Alege ce facultăți pot vedea anunțul. Dacă lași "Toate", e vizibil oricui.</p>
+        <p className="text-xs text-gray-400 mb-4">Alege ce facultăți pot vedea anunțul. Dacă lași &quot;Toate&quot;, e vizibil oricui.</p>
 
         <label className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer mb-3 transition-colors ${targetAll ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}>
           <input type="checkbox" checked={targetAll} onChange={e => {

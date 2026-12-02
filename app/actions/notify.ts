@@ -48,7 +48,7 @@ export async function notifyNewMessage(conversationId: string) {
       .limit(1)
       .single()
 
-    const listingTitle = (conversation as any)?.listings?.title ?? null
+    const listingTitle = (conversation as { listings?: { title?: string } | null } | null)?.listings?.title ?? null
     const { subject, html } = newMessageEmail({
       senderName: senderProfile?.full_name ?? 'Cineva',
       preview: lastMsg?.content ?? '',
