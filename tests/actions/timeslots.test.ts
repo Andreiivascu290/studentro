@@ -30,6 +30,7 @@ describe('bookTimeslot', () => {
     ['slot_full', 'slot_full'],
     ['already_booked', 'already_booked'],
     ['slot_not_found', 'slot_not_found'],
+    ['suspended', 'suspended'],
   ])('maps the RPC exception "%s" to error "%s"', async (raised, expected) => {
     db.setUser(STUDENT)
     db.onRpc('book_timeslot', { error: { message: raised } })

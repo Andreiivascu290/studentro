@@ -19,6 +19,7 @@ export async function bookTimeslot(timeslotId: string): Promise<{ error?: string
     if (msg.includes('slot_full')) return { error: 'slot_full' }
     if (msg.includes('already_booked')) return { error: 'already_booked' }
     if (msg.includes('slot_not_found')) return { error: 'slot_not_found' }
+    if (msg.includes('suspended')) return { error: 'suspended' }
     return { error: 'unknown' }
   }
 
